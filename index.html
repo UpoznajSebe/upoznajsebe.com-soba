@@ -314,6 +314,71 @@ a.nedostupno{opacity:.5;pointer-events:none}
 .kutak-vezba p{margin:10px 0 16px}
 .kutak-kako ol{margin:12px 0 0;padding-left:20px;display:flex;flex-direction:column;gap:10px;font-size:15px;line-height:1.6;color:var(--tx)}
 @media (max-width:700px){.kutak-mesec{flex-direction:column;align-items:stretch}.kutak-mesec-slika{width:100%;max-width:none}}
+/* lično iskustvo */
+.soba-levo{display:flex;flex-direction:column;gap:28px;min-width:0}
+.dobrodoslica{background:var(--wh);padding:26px 24px;display:flex;flex-direction:column;gap:16px;border-top:1px solid var(--go)}
+.dobrodoslica .glava{display:flex;align-items:center;gap:14px}
+.dobrodoslica .glava img,.posle-foto{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none}
+.posle-foto{width:72px;height:72px}
+.napredak-traka{height:3px;background:var(--st);margin-top:4px}
+.napredak-traka div{height:100%;background:var(--go)}
+.stanje{margin-bottom:20px;background:var(--wh);padding:22px 20px;display:flex;flex-direction:column;gap:14px}
+.stanje .cipovi{display:flex;flex-wrap:wrap;gap:8px}
+.cipovi{display:flex;flex-wrap:wrap;gap:8px}
+.za-tebe{display:flex;flex-direction:column;gap:10px}
+.za-tebe-k{display:flex;align-items:center;gap:14px;background:var(--wh);padding:12px;text-decoration:none;color:var(--tx);min-height:44px}
+.za-tebe-k img{width:64px;height:64px;object-fit:cover;flex:none}
+.za-tebe-k>span{flex:1;display:flex;flex-direction:column;gap:4px}
+.za-tebe-k .ime{font-family:var(--serif);font-style:italic;font-size:21px;color:var(--ink);line-height:1.2}
+.za-tebe-k .tiho{font-size:13.5px;line-height:1.5}
+.secanje{background:var(--wg);padding:24px 22px;display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--go)}
+.secanje blockquote{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.5;color:var(--ink)}
+.dnevnik-pitanje{font-family:var(--serif);font-style:italic;font-size:21px;line-height:1.45;color:var(--pl);padding:0 0 12px;border-bottom:1px solid var(--bd);margin-bottom:6px}
+.test-poziv{background:var(--wh);padding:24px;display:flex;flex-direction:column;gap:12px;margin-top:20px;text-decoration:none;color:var(--tx);border-left:2px solid var(--go)}
+.test-poziv h3{font-family:var(--serif);font-weight:400;font-size:26px;color:var(--ink);line-height:1.2}
+.test-poziv.mali .ime{font-family:var(--serif);font-size:22px;color:var(--ink)}
+.tvoj{display:inline-block;margin-top:6px;font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:var(--pl);border:1px solid var(--go);padding:3px 8px;align-self:flex-start}
+.tvoj-modul,.pitanje-dnevnik{background:var(--wh);padding:24px 22px;display:flex;flex-direction:column;gap:12px;border-left:2px solid var(--go)}
+.lista-saveta{padding-left:18px;display:flex;flex-direction:column;gap:10px;line-height:1.65;color:var(--tx)}
+.posle-tekst{font-family:var(--serif);font-size:23px;line-height:1.55;color:var(--ink)}
+.recenica-velika{font-family:var(--serif);font-style:italic;font-size:26px;line-height:1.35;color:var(--pl)}
+.test-lista{display:flex;flex-direction:column;gap:12px;margin-top:28px}
+.test-stavka{border:0;background:var(--wh);padding:20px 18px;display:flex;flex-direction:column;gap:14px}
+.test-stavka legend{float:left;width:100%;display:flex;gap:12px;font-size:16.5px;line-height:1.55;color:var(--ink);margin-bottom:14px}
+.test-stavka legend .broj{font-family:var(--serif);font-style:italic;color:var(--go);font-size:18px;min-width:22px}
+.test-izbor{clear:both;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.test-izbor label{cursor:pointer}
+.test-izbor input{position:absolute;opacity:0;pointer-events:none}
+.test-izbor span{display:flex;align-items:center;justify-content:center;text-align:center;min-height:44px;padding:6px 4px;border:1px solid var(--bd);font-size:12.5px;color:var(--mu);background:var(--iv);line-height:1.25}
+.test-izbor input:checked+span{border-color:var(--pl);color:#fff;background:var(--pl)}
+.test-izbor input:focus-visible+span{outline:2px solid var(--go);outline-offset:2px}
+.test-dno{position:sticky;bottom:84px;background:var(--iv);padding:14px 0;display:flex;flex-direction:column;gap:8px;align-items:center;z-index:2}
+.koreni-trake{display:flex;flex-direction:column;gap:14px;margin-top:12px}
+.koren-traka{display:grid;grid-template-columns:1fr auto;gap:4px 12px;align-items:baseline}
+.koren-traka .ime{font-size:14.5px;color:var(--tx)}
+.koren-traka .pct{font-size:13px;color:var(--mu)}
+.koren-traka .traka{grid-column:1/-1;height:5px;background:var(--st);position:relative}
+.koren-traka .traka div{position:absolute;left:0;top:0;height:100%}
+.koren-traka .ranije{background:#d9c9b0}
+.koren-traka .sada{background:var(--plum,var(--pl));opacity:.55}
+.koren-traka.vodeci .sada{opacity:1}
+.koren-traka.vodeci .ime{color:var(--ink);font-weight:500}
+/* prodajne stranice */
+.ponuda-uvod{display:flex;flex-direction:column;gap:12px}
+.utisci-lista{display:flex;flex-direction:column;gap:12px;margin-top:10px}
+.utisci-lista .utisak{background:var(--wh);padding:20px 20px 16px;display:flex;flex-direction:column;gap:10px;border-left:1px solid var(--go)}
+.utisci-lista blockquote{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.5;color:var(--ink)}
+.utisci-lista figcaption{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:var(--go)}
+.pitanja{display:flex;flex-direction:column;margin-top:6px}
+.pitanja details{border-bottom:1px solid var(--bd);padding:14px 0}
+.pitanja summary{cursor:pointer;font-family:var(--serif);font-size:20px;color:var(--ink);list-style:none;display:flex;justify-content:space-between;gap:12px;min-height:32px}
+.pitanja summary::after{content:"+";color:var(--go)}
+.pitanja details[open] summary::after{content:"−"}
+.pitanja .tekst{margin-top:8px}
+@media (max-width:420px){.test-izbor{grid-template-columns:repeat(2,1fr)}}
+.fajl-dugme{width:auto!important;flex:none;padding:0 18px!important}
+.test .blok{margin-top:34px}
+.blok .lista-saveta{margin:12px 0 10px}
 </style>
 </head>
 <body>
