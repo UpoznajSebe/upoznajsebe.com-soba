@@ -376,7 +376,7 @@
       { id: "nemir", naziv: "Nemir i anksioznost", ponuda: "koren", recenica: "Za nemir koji se vraća i posle svake tehnike. Koren te vodi do perioda u kom je nastao." },
       { id: "odnosi", naziv: "Odnosi i bliskost", ponuda: "koren", recenica: "U Korenu je ceo modul o tome zašto čekanje na poruku boli više nego što bi trebalo." },
       { id: "vrednost", naziv: "Osećaj da nisam dovoljno dobar", ponuda: "koren", recenica: "Modul o školi i ocenama je o tome odakle dolazi glas koji te stalno meri." },
-      { id: "vidljivost", naziv: "Da me vide, da kažem svoje", ponuda: "vidljiv", recenica: "Za trenutke kad treba da se javiš, objaviš ili tražiš više, a telo kaže stani." },
+      { id: "vidljivost", naziv: "Da me vide, da kažem svoje", ponuda: "relaksacija-za-rad-na-vidljivosti", recenica: "Za trenutke kad treba da se javiš, objaviš ili tražiš više, a telo kaže stani." },
       { id: "novac", naziv: "Novac i primanje", ponuda: "relaksacija-novac", recenica: "Vođena fantazija o tome šta ti je o novcu rečeno dok si bio mali." },
       { id: "teze", naziv: "Ne znam tačno, samo mi je teško", ponuda: "mesecna-soba", recenica: "Kutak ti svakog meseca donosi jedan video, tekst i vežbu, bez pritiska." }
     ],
@@ -393,12 +393,12 @@
       saveti: ["Obrati pažnju šta tvoje telo radi kad u modulu dođe scena nedeljne večeri.", "Ne očekuj sećanje u slikama. Ovaj period se pamti telom, pa beleži osećaje, ne priče.", "Zadatak ovog modula, razgovor sa nekim iz porodice, uradi bez žurbe."],
       recenica: "Tu sam. Ne moraš ništa da uradiš.",
       tvrdnje: ["Nemir se javi baš kad je mirno i niko ništa ne traži od mene.", "Budim se noću napet, kao da sam nešto propustio.", "Kad bliska osoba nije kod kuće, teško zaspim."] },
-    { id: "istr", naziv: "Koren istraživanja", modul: "03", preporuka: "vidljiv",
+    { id: "istr", naziv: "Koren istraživanja", modul: "03", preporuka: "relaksacija-za-rad-na-vidljivosti",
       opis: "Najjače se javlja deo tebe iz vremena prvih koraka. Kad je dete krenulo da istražuje, uz njega su češće stizali strah i zabrane nego podrška. Telo je zaključilo da je mirovanje bezbednije od pokreta, pa danas odlažeš baš ono što želiš.",
       saveti: ["Zapiši rečenice iz detinjstva koje ti padnu na pamet dok slušaš deo o tome odakle dolazi.", "Primeti razliku između straha od početka i stvarne procene da je nešto loša ideja.", "Zadatak sa jednim malim korakom uradi te nedelje, ne odlaži ga."],
       recenica: "Smem da probam i da se vratim.",
       tvrdnje: ["Ono što zaista želim ostavljam za sutra.", "Pred novi početak telo mi je teško, kao da mi treba sila da se pomerim.", "Biram poznato, iako mi ne prija, jer me novo plaši."] },
-    { id: "nesl", naziv: "Koren neslaganja", modul: "04", preporuka: "vidljiv",
+    { id: "nesl", naziv: "Koren neslaganja", modul: "04", preporuka: "relaksacija-za-rad-na-vidljivosti",
       opis: "Najjače se javlja deo tebe iz vremena prvog „ne”. Kad si se kao malo dete ljutio ili protivio, to je koštalo: ćutanjem, uvredom ili povlačenjem. Zaključio si da je bezbednije da pristaneš, pa danas kažeš „da” kad misliš „ne”, a ljutnja ostaje u telu.",
       saveti: ["Dok gledaš, primeti gde u telu osetiš ljutnju: vilica, stomak, glava.", "Seti se šta se kod vas dešavalo posle svađe. Ko je ćutao i koliko dugo.", "Zadatak sa jednim malim „ne” je za tebe najvažniji u celom programu."],
       recenica: "Mogu da se ne slažem, i da me i dalje vole.",
@@ -408,7 +408,7 @@
       saveti: ["Primeti da li si se u detinjstvu osećao krivim za stvari koje nisu bile tvoje.", "Obrati pažnju na deo o tome šta su odrasli radili sa tvojim strahovima.", "U zadatku ne preskači dobar ishod. Upravo njega tvoja mašta ne ume da napiše."],
       recenica: "Hajde da pogledamo zajedno.",
       tvrdnje: ["Kad neko kasni ili se ne javlja, u glavi već vidim najgori ishod.", "Pitanja „šta ako” se vrte i kad znam da je sve u redu.", "Kad nešto krene loše, prvo pomislim da sam ja kriv."] },
-    { id: "gres", naziv: "Koren greške", modul: "06", preporuka: "vidljiv",
+    { id: "gres", naziv: "Koren greške", modul: "06", preporuka: "relaksacija-za-rad-na-vidljivosti",
       opis: "Najjače se javlja deo tebe iz školskih godina. Pažnja i toplina su tada najčešće stizale uz uspeh, a greška je donosila stid. Zaključio si da vrediš koliko postigneš. Zato posle uspeha osećaš olakšanje umesto radosti, a odmor ti je sumnjiv.",
       saveti: ["Zapiši doslovno reči koje čuješ u glavi posle greške i seti se čije su.", "Primeti šta se u tebi dešava dok gledaš scenu sa četvorkom iz matematike.", "Popodne bez ičeg korisnog biće ti teže nego što misliš. To je znak da je zadatak pogodio pravo mesto."],
       recenica: "Vredan sam i kad ništa ne uradim.",
@@ -1240,7 +1240,7 @@
 
   /* ---------- Uređivanje (samo urednici) ---------- */
   var RIM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
-  var SLIKE = [["slike/cvetovi.jpg", "Cvetovi (Koren)"], ["slike/more.jpg", "More (Povratak sebi)"], ["slike/relaksacija.jpg", "Relaksacija"], ["slike/mesecna.jpg", "Svetlo i senka (Kutak)"], ["slike/biblioteka.jpg", "Večernje svetlo (Biblioteka)"], ["slike/cvetovi-u-plavom.jpg", "Cvetovi u plavom"], ["slike/sumrak-na-moru.jpg", "Sumrak na moru"], ["slike/plavo-cvece.jpg", "Plavo cveće"], ["slike/svetla-u-sumrak.jpg", "Svetla u sumrak"], ["slike/breskva-i-magla.jpg", "Breskva i magla"], ["slike/sljiva-i-plavo.jpg", "Šljiva i plavo"], ["slike/milica.jpg", "Milica"]];
+  var SLIKE = [["slike/cvetovi.jpg", "Cvetovi (Koren)"], ["slike/more.jpg", "More (Povratak sebi)"], ["slike/relaksacija.jpg", "Relaksacija"], ["slike/mesecna.jpg", "Svetlo i senka (Kutak)"], ["slike/biblioteka.jpg", "Večernje svetlo (Biblioteka)"], ["slike/cvetovi-u-plavom.jpg", "Cvetovi u plavom"], ["slike/sumrak-na-moru.jpg", "Sumrak na moru"], ["slike/plavo-cvece.jpg", "Plavo cveće"], ["slike/svetla-u-sumrak.jpg", "Svetla u sumrak"], ["slike/breskva-i-magla.jpg", "Breskva i magla"], ["slike/sljiva-i-plavo.jpg", "Šljiva i plavo"], ["slike/kartica-novac.jpg", "Kartica: Relaksacija za rad sa novcem"], ["slike/kartica-vidljivost.jpg", "Kartica: Relaksacija za vidljivost"], ["slike/kartica-povratak.jpg", "Kartica: Povratak sebi"], ["slike/milica.jpg", "Milica"]];
   function nazivPrograma(id) { var p = PROGRAMI_SVI().filter(function (x) { return x.id === id; })[0]; return p ? p.naziv : id; }
   function polje(id, oznaka, vrednost, vrsta, pomoc) {
     var v = esc(vrednost == null ? "" : vrednost);
