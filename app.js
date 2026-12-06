@@ -889,6 +889,21 @@
     });
   }
   if (window.MutationObserver) new MutationObserver(pratiKraj).observe(app, { childList: true, subtree: true });
+  /* Slike na karticama: svaka kartica dobija drugu sliku iz Prostora (samo slike u bojama platforme),
+     i pri svakom ulasku redosled je drugačiji. Ne menjaju se Miličina fotografija, slike sa natpisom, žbun i cveće. */
+  var SLIKE_KARTICA = ["cvetovi", "plavo-cvece", "cvetovi-u-plavom", "breskva-i-magla", "sljiva-i-plavo", "sumrak-na-moru", "svetla-u-sumrak", "mesecna", "biblioteka"].map(function (x) { return "slike/" + x + ".jpg"; });
+  var RED_SLIKA = (function () { var l = SLIKE_KARTICA.slice(), r = seme("slike" + Date.now()); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; })();
+  function promeniSlikeKartica() {
+    var n = 0;
+    app.querySelectorAll(".kartica img, .prostorija img, .predlog img, .promocija img, .naslovna img, .red img, .bib-slika img").forEach(function (im) {
+      if (im.dataset.rot) return;
+      var src = im.getAttribute("src") || "";
+      if (!/^slike\/[^/]+\.jpg$/.test(src) || /milica|kartica-/.test(src)) return;
+      im.dataset.rot = "1"; im.setAttribute("src", RED_SLIKA[n++ % RED_SLIKA.length]);
+    });
+  }
+  if (window.MutationObserver) new MutationObserver(promeniSlikeKartica).observe(app, { childList: true, subtree: true });
+
 
   function seme(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
   function mnozina(n, a, b, c) { var d = n % 10, s = n % 100; return d === 1 && s !== 11 ? a : d >= 2 && d <= 4 && (s < 12 || s > 14) ? b : c; }
@@ -992,12 +1007,7 @@
     var h = '<main class="ekran basta">' + demoTraka() + zaglavlje() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Tvoja bašta</div><h1>' + (b.length ? "Tvoj <em>ružin žbun.</em>" : "Ovde će <em>rasti.</em>") + "</h1>" +
       '<p class="tekst">Svaki put kad odslušaš relaksaciju ili odgledaš video do kraja, tvoj žbun se razvije: nekad izraste grana, nekad listovi, nekad procveta ruža, a nekad koren pusti dublje. Tvoj žbun raste samo tvojim redom i ne liči ni na jedan drugi. Ništa ne vene i ništa ne propada kad te nema.</p></div>' +
-      '<div class="zbun-velik"><canvas id="zbun-platno" role="img" aria-label="Tvoj ružin žbun"></canvas></div>' + (function () {
-        var f = S.biblioteka.filter(function (x) { return x.id === "ruzin-zbun"; })[0];
-        return '<section class="okvir zbun-fantazija"><div class="nadnaslov">Vođena fantazija</div><h3>Zamisli svoj ružin žbun</h3>' +
-          (f && f.vimeo ? '<p class="tekst">Dvanaest minuta za sebe. Posle fantazije zapiši ili nacrtaj svoj žbun u dnevnik.</p><a class="dugme obrub" href="#/biblioteka/ruzin-zbun">Poslušaj</a>'
-            : '<p class="tekst">Uskoro ovde: kratka vođena fantazija u kojoj zamišljaš svoj žbun, a zatim ga zapisuješ u dnevnik.</p>') + "</section>";
-      })() +
+      '<div class="zbun-velik"><canvas id="zbun-platno" role="img" aria-label="Tvoj ružin žbun"></canvas></div>' + 
       sekcijaMojZbun() + '<section class="okvir dozvole"><div class="nadnaslov">Tvoje dozvole</div><h2>Rečenice koje si <em>trebao da čuješ.</em></h2>' +
       '<p class="tekst">Svaka se otvara kad završiš modul. Možeš da je sačuvaš kao sliku za telefon.</p>' +
       (doz.length ? '<div class="dozvole-mreza">' + doz.map(function (d, i) {
