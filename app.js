@@ -893,16 +893,7 @@
      i pri svakom ulasku redosled je drugačiji. Ne menjaju se Miličina fotografija, slike sa natpisom, žbun i cveće. */
   var SLIKE_KARTICA = ["cvetovi", "plavo-cvece", "cvetovi-u-plavom", "breskva-i-magla", "sljiva-i-plavo", "sumrak-na-moru", "svetla-u-sumrak", "mesecna", "biblioteka"].map(function (x) { return "slike/" + x + ".jpg"; });
   var RED_SLIKA = (function () { var l = SLIKE_KARTICA.slice(), r = seme("slike" + Date.now()); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; })();
-  function promeniSlikeKartica() {
-    var n = 0;
-    app.querySelectorAll(".kartica img, .prostorija img, .predlog img, .promocija img, .naslovna img, .red img, .bib-slika img").forEach(function (im) {
-      if (im.dataset.rot) return;
-      var src = im.getAttribute("src") || "";
-      if (!/^slike\/[^/]+\.jpg$/.test(src) || /milica|kartica-/.test(src)) return;
-      im.dataset.rot = "1"; im.setAttribute("src", RED_SLIKA[n++ % RED_SLIKA.length]);
-    });
-  }
-  if (window.MutationObserver) new MutationObserver(promeniSlikeKartica).observe(app, { childList: true, subtree: true });
+
 
 
   function seme(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
@@ -1011,39 +1002,39 @@
       sekcijaMojZbun() + '<section class="okvir dozvole"><div class="nadnaslov">Tvoje dozvole</div><h2>Rečenice koje si <em>trebao da čuješ.</em></h2>' +
       '<p class="tekst">Svaka se otvara kad završiš modul. Možeš da je sačuvaš kao sliku za telefon.</p>' +
       (doz.length ? '<div class="dozvole-mreza">' + doz.map(function (d, i) {
-        return d.otvorena ? '<button class="dozvola" data-dozvola="' + i + '"><span class="dozvola-tekst">„' + esc(d.tekst) + '”</span><span class="dozvola-gde">' + esc(d.gde) + "</span></button>"
+        return d.otvorena ? '<button class="dozvola" data-dozvola="' + i + '" style="background-image:linear-gradient(rgba(40,24,44,.38),rgba(40,24,44,.62)),url(' + RED_SLIKA[i % RED_SLIKA.length] + ')"><span class="dozvola-tekst">„' + esc(d.tekst) + '”</span><span class="dozvola-gde">' + esc(d.gde) + "</span></button>"
           : '<div class="dozvola zakljucana"><span class="dozvola-tekst">Otključava se</span><span class="dozvola-gde">' + esc(d.gde) + "</span></div>";
       }).join("") + "</div>" : '<p class="tiho">Dozvole dolaze uz module iz tvojih programa.</p>') +
       (otv.length ? '<p class="tiho" style="margin-top:14px">Otvoreno ' + otv.length + " od " + doz.length + ".</p>" : "") + "</section></main>" + meni("soba");
     app.innerHTML = h;
     app.querySelectorAll("[data-dozvola]").forEach(function (el) {
-      el.addEventListener("click", function () { otvoriDozvolu(doz[+el.dataset.dozvola]); });
+      el.addEventListener("click", function () { var i = +el.dataset.dozvola; otvoriDozvolu(doz[i], RED_SLIKA[i % RED_SLIKA.length]); });
     });
     var zp = document.getElementById("zbun-platno"); if (zp) crtajZbunNa(zp, b.length).catch(function (e) { console.error(e); });
     popuniMojZbun();
   }
-  function otvoriDozvolu(d) {
+  function otvoriDozvolu(d, slika) {
     var o = document.createElement("div"); o.className = "dozvola-prozor"; o.setAttribute("role", "dialog");
-    o.innerHTML = '<div class="dozvola-velika"><span class="nadnaslov" style="color:#E8DCC8">Dozvola</span><p>„' + esc(d.tekst) + '”</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
+    o.innerHTML = '<div class="dozvola-velika" style="background-image:linear-gradient(rgba(40,24,44,.35),rgba(40,24,44,.6)),url(' + (slika || "slike/plavo-cvece.jpg") + ')"><span class="nadnaslov" style="color:#E8DCC8">Dozvola</span><p>„' + esc(d.tekst) + '”</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
       '<button class="dugme" id="doz-sacuvaj">Sačuvaj kao sliku</button><button class="tihi-link" id="doz-zatvori" style="color:#fff">Zatvori</button>';
     document.body.appendChild(o);
     o.querySelector("#doz-zatvori").addEventListener("click", function () { o.remove(); });
     o.addEventListener("click", function (e) { if (e.target === o) o.remove(); });
     o.querySelector("#doz-sacuvaj").addEventListener("click", function () {
       var dg = this; dg.disabled = true; dg.textContent = "Pravim sliku...";
-      slikaDozvole(d.tekst).then(function (blob) {
+      slikaDozvole(d.tekst, slika).then(function (blob) {
         var fajl = new File([blob], "dozvola.png", { type: "image/png" });
         if (navigator.canShare && navigator.canShare({ files: [fajl] })) return navigator.share({ files: [fajl] }).catch(function () {});
         var a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "dozvola.png"; document.body.appendChild(a); a.click(); a.remove();
       }).catch(function (e) { console.error(e); }).then(function () { dg.disabled = false; dg.textContent = "Sačuvaj kao sliku"; });
     });
   }
-  function slikaDozvole(tekst) {
+  function slikaDozvole(tekst, slika) {
     var W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d"), img = new Image();
     return Promise.all([
       document.fonts ? document.fonts.load('italic 300 84px "Cormorant Garamond"').catch(function () {}) : null,
-      new Promise(function (ok) { img.onload = ok; img.onerror = ok; img.src = "slike/plavo-cvece.jpg"; })
+      new Promise(function (ok) { img.onload = ok; img.onerror = ok; img.src = slika || "slike/plavo-cvece.jpg"; })
     ]).then(function () {
       x.fillStyle = "#3D2440"; x.fillRect(0, 0, W, H);
       if (img.naturalWidth) { var s = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; x.filter = "blur(2px) saturate(1.15)"; x.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih); x.filter = "none"; }
