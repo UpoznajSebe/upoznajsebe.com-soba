@@ -379,6 +379,120 @@ a.nedostupno{opacity:.5;pointer-events:none}
 .fajl-dugme{width:auto!important;flex:none;padding:0 18px!important}
 .test .blok{margin-top:34px}
 .blok .lista-saveta{margin:12px 0 10px}
+
+.put{padding:28px 24px 22px;display:flex;flex-direction:column;gap:10px}
+.put-mapa{display:flex;gap:14px;margin-top:6px}
+.put-linija{flex:none;overflow:visible}
+.put-stanice{flex:1;min-width:0;display:flex;flex-direction:column}
+.put-stanica{display:flex;flex-direction:column;justify-content:center;gap:2px;text-decoration:none;color:var(--mu)}
+.put-ime{font-family:var(--serif);font-size:21px;line-height:1.15;color:var(--mu)}
+.put-stanica.prosao .put-ime{color:var(--ink)}
+.put-stanica.tekuca .put-ime{color:var(--pl);font-size:25px;font-style:italic}
+.put-opis{font-size:13px;line-height:1.45;color:var(--tx)}
+.put-oznaka{font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--mu)}
+.put-stanica.tekuca .put-oznaka{color:var(--go)}
+.put-kutak{border-top:1px solid var(--bd);padding-top:14px;margin-top:6px;font-style:italic;font-family:var(--serif);font-size:16px}
+
+.basta-mini{display:block;text-decoration:none;color:inherit;overflow:hidden}
+.basta-mini{display:flex!important;align-items:center;gap:14px;padding:18px 20px}
+.basta-mini-cvece{display:flex;flex:none}
+.basta-mini-cvece img{width:54px;height:54px;margin-right:-16px}
+.basta-mini-tekst{display:flex;flex-direction:column;gap:2px;padding-left:12px}
+.basta-broj{font-family:var(--serif);font-size:26px;color:var(--ink);line-height:1.1}
+#zbun-pozadina{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
+#zbun-pozadina canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.65);transform-origin:50% 100%}
+#zbun-pozadina canvas.raste{animation:zbun-raste 2.5s ease}
+@keyframes zbun-raste{from{filter:brightness(1.06) saturate(.9)}to{filter:none}}
+#zbun-pozadina .zbun-veo{position:absolute;inset:0;background:linear-gradient(90deg,rgba(250,248,244,0) 4%,rgba(250,248,244,.94) 21%,rgba(250,248,244,.94) 79%,rgba(250,248,244,0) 96%)}
+#zbun-pozadina .zbun-strana{display:none}
+@media (min-width:960px){#zbun-pozadina{left:248px}#zbun-pozadina canvas{display:none}#zbun-pozadina .zbun-strana{display:block;position:absolute;top:0;bottom:0;width:calc(100vh * 0.2816);background-size:auto 100%;background-repeat:no-repeat}#zbun-pozadina .levo{left:0;background-position:left bottom}#zbun-pozadina .desno{right:0;background-position:right bottom}#zbun-pozadina .zbun-veo{background:linear-gradient(90deg,rgba(250,248,244,0) 3%,rgba(250,248,244,.95) 16%,rgba(250,248,244,.95) 84%,rgba(250,248,244,0) 97%)}}
+.zbun-velik{margin:26px auto 0;width:min(100%,520px)}
+.zbun-velik canvas{display:block;width:100%;height:auto}
+#app{position:relative;z-index:1}
+.ziv-cvet{position:absolute;width:calc(142px * var(--v));height:calc(142px * var(--v));margin:calc(-71px * var(--v)) 0 0 calc(-71px * var(--v))}
+.ziv-cvet img{display:block;width:100%;height:100%;max-width:none}
+.ziv-cvet>*{width:100%;height:100%;animation:disanje 9s ease-in-out infinite alternate;animation-delay:var(--d,0s)}
+@keyframes disanje{from{translate:0 0;scale:.985}to{translate:0 -2px;scale:1.015}}
+.ziv-cvet.nov{animation:nikni 2.8s cubic-bezier(.2,.8,.2,1) both}
+@keyframes nikni{from{opacity:0;transform:scale(.15) rotate(-40deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+@media (min-width:960px){#basta-sloj{left:248px}.ziv-cvet{width:calc(250px * var(--v));height:calc(250px * var(--v));margin:calc(-125px * var(--v)) 0 0 calc(-125px * var(--v))}}
+.zbun{position:relative;margin:26px auto 0;width:min(100%,620px);aspect-ratio:3/2}
+.zbun-rast{position:absolute;inset:0;transform:scale(var(--v));transform-origin:50% 100%}
+.zbun-rast.raste{animation:raste 3s ease both}
+@keyframes raste{from{transform:scale(var(--vp))}to{transform:scale(var(--v))}}
+.zbun img{position:absolute;max-width:none;height:auto}
+.zbun-osnova{left:0;top:0;width:100%}
+.zbun-ruza.nov{animation:procvetaj 3.2s ease both}
+@keyframes procvetaj{from{opacity:var(--od);filter:blur(2px)}to{opacity:var(--o);filter:none}}
+@media (max-width:959px){.basta .zbun{width:calc(100% + 24px);margin-left:-12px}}
+.zbun-fantazija{margin-top:24px;display:flex;flex-direction:column;gap:10px;align-items:flex-start}
+.zbun-fantazija h3{font-family:var(--serif);font-weight:300;font-size:26px;color:var(--ink)}
+.dozvole{margin-top:44px;display:flex;flex-direction:column;gap:12px}
+.dozvole-mreza{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.dozvola{background:var(--pl);color:#fff;border:0;text-align:left;padding:18px 16px;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;gap:12px;cursor:pointer}
+.dozvola-tekst{font-family:var(--serif);font-style:italic;font-size:19px;line-height:1.25}
+.dozvola-gde{font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
+.dozvola.zakljucana{background:transparent;color:var(--mu);border:1px dashed var(--bd);cursor:default}
+.dozvola.zakljucana .dozvola-tekst{font-size:16px}
+.dozvola-prozor{position:fixed;inset:0;background:rgba(25,16,28,.86);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:28px;animation:pojava .3s ease}
+.dozvola-prozor .dugme{max-width:360px;background:#fff;color:var(--pl)}
+.dozvola-velika{max-width:360px;width:100%;aspect-ratio:9/14;background:linear-gradient(160deg,#4a2e4e,#2a1a2d);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:32px;text-align:center}
+.dozvola-velika p{font-family:var(--serif);font-style:italic;font-weight:300;font-size:30px;line-height:1.22}
+.cvet-poruka{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);z-index:55;background:var(--wh);box-shadow:0 10px 40px rgba(30,20,25,.14);display:flex;align-items:center;gap:12px;padding:12px 18px 12px 12px;text-decoration:none;color:var(--ink);font-size:13.5px;width:max-content;max-width:calc(100% - 32px);animation:pojava .5s ease;transition:opacity .9s}
+.cvet-poruka img{width:50px;height:50px;flex:none}
+.cvet-poruka em{display:block;font-style:normal;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:var(--go);margin-top:2px}
+.cvet-poruka.odlazi{opacity:0}
+@media (min-width:900px){.dozvole-mreza{grid-template-columns:repeat(3,1fr)}.basta.ekran{max-width:900px}}
+
+/* ružin žbun: crtanje */
+.zbun-izbor{border:0;display:flex;flex-direction:column;gap:10px}
+.zbun-izbor legend{margin-bottom:8px}
+.zbun-izbor label{display:flex;gap:12px;align-items:flex-start;background:var(--wh);border:1px solid var(--bd);padding:14px 16px;cursor:pointer;font-size:14px;line-height:1.55}
+.zbun-izbor input{margin-top:4px;accent-color:var(--pl)}
+.zbun-izbor label:has(input:checked){border-color:var(--pl)}
+.zbun-crtanje{padding-bottom:30px;max-width:620px}
+.zbun-vreme{position:sticky;top:0;height:4px;background:var(--st);z-index:5}
+.zbun-vreme span{display:block;height:100%;width:0;background:var(--go);transition:width .25s linear}
+.zbun-glava{padding-top:14px;padding-bottom:10px;text-align:center}
+.zbun-papir{position:relative;margin:0 16px;box-shadow:0 2px 18px rgba(30,20,25,.08)}
+.zbun-papir canvas{display:block;width:100%;height:auto;aspect-ratio:3/4;touch-action:none;background:#FFFDF9}
+.zbun-kraj{position:absolute;inset:0;background:rgba(250,248,244,.78);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.zbun-kraj p{font-family:var(--serif);font-size:30px;color:var(--ink)}
+.zbun-kraj span{font-size:13px;color:var(--mu)}
+.zbun-kraj[hidden]{display:none}
+body:has(.zbun-tok) #zbun-pozadina,body:has(.zbun-crtanje) #zbun-pozadina,body:has(.zbun-kartica) #zbun-pozadina{display:none}
+.zbun-papir,.zbun-alati{-webkit-user-select:none;user-select:none}
+.zbun-alati{display:flex;flex-direction:column;gap:14px;padding-top:16px}
+.zbun-alati.zakljucano .zbun-boje,.zbun-alati.zakljucano .zbun-red{opacity:.35;pointer-events:none}
+.zbun-boje{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.zbun-boja{width:34px;height:34px;border-radius:50%;border:1px solid var(--bd);cursor:pointer;font-size:14px;color:var(--mu)}
+.zbun-boja.izabrana{outline:2px solid var(--pl);outline-offset:3px}
+.zbun-red{display:flex;justify-content:space-between;align-items:center}
+.zbun-debljine{display:flex;gap:8px}
+.zbun-deb{width:44px;height:44px;border:1px solid var(--bd);background:var(--wh);display:flex;align-items:center;justify-content:center;cursor:pointer}
+.zbun-deb i{display:block;border-radius:50%;background:var(--ink)}
+.zbun-deb.izabrana{border-color:var(--pl)}
+.zbun-mali{width:180px;align-self:center;box-shadow:0 2px 14px rgba(30,20,25,.1)}
+.zbun-kartica h2{text-align:center}
+.zbun-kartica .tekst{text-align:center}
+/* moj žbun kroz vreme */
+.moj-zbun{margin-top:44px;display:flex;flex-direction:column;gap:14px}
+.zbun-niz{display:flex;gap:14px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.zbun-crtez{flex:0 0 220px;scroll-snap-align:start;background:var(--wh);padding:10px;display:flex;flex-direction:column;gap:8px}
+.zbun-crtez img{width:100%;aspect-ratio:3/4;object-fit:cover}
+.zbun-crtez figcaption{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mu)}
+.zbun-crtez summary{font-size:13px;cursor:pointer;color:var(--pl)}
+.zbun-crtez details p{margin-top:8px}
+.zbun-deli{display:flex;gap:8px;align-items:center;font-size:12px;color:var(--mu)}
+.zbun-deli input{accent-color:var(--pl)}
+/* Miličina poruka */
+.poruka-milice{display:flex;gap:16px;padding:22px;align-items:flex-start;border-left:2px solid var(--go)}
+.poruka-milice>img{width:54px;height:54px;border-radius:50%;object-fit:cover;flex:none}
+.poruka-milice>div{display:flex;flex-direction:column;gap:10px;flex:1}
+.zbun-osoba .zbun-niz{margin-top:12px}
+.zbun-osoba .zbun-crtez{flex-basis:240px;background:var(--iv)}
+.zbun-vreme-za{margin-left:10px;font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:#fff;background:var(--go);padding:3px 8px}
+.zbun-poruke{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 </style>
 </head>
 <body>
