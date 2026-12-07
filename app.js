@@ -354,6 +354,11 @@
       return sb.from("upitnik").upsert({ user_id: korisnik.id, email: String(korisnik.email || "").toLowerCase(), odgovori: odgovori }, { onConflict: "user_id" })
         .then(function (r) { if (r.error) throw r.error; });
     },
+    sviUtisci: function () {
+      if (DEMO) return Promise.resolve(citaj("soba_utisci", []));
+      return sb.from("utisci").select("id,datum,proizvod,odgovori").order("datum", { ascending: false }).limit(500)
+        .then(function (r) { if (r.error) throw r.error; return r.data; });
+    },
     sviUpitnici: function () {
       if (DEMO) { var u = citaj("soba_upitnik", null); return Promise.resolve(u ? [{ email: "proba@mejl.com", odgovori: u, napravljeno: new Date().toISOString() }] : []); }
       return sb.from("upitnik").select("email,odgovori,napravljeno").order("napravljeno", { ascending: false }).limit(50)
@@ -1781,14 +1786,14 @@
   function javi(tekst, greska) { var el = document.getElementById("javi"); if (el) { el.textContent = tekst; el.className = "javi" + (greska ? " greska" : ""); } }
 
   function ekranUredjivanje(tab) {
-    var tabovi = [["pregled", "Pregled"], ["polaznici", "Polaznici"], ["kutak", "Kutak"], ["sadrzaj", "Programi"], ["biblioteka", "Biblioteka"], ["tekstovi", "Tekstovi"], ["naslovna", "Naslovna"], ["iskustvo", "Iskustvo"], ["zbunovi", "Žbunovi"], ["ponuda", "Ponuda"], ["promocija", "Promocija"], ["kuponi", "Kuponi"]];
+    var tabovi = [["pregled", "Pregled"], ["polaznici", "Polaznici"], ["kutak", "Kutak"], ["sadrzaj", "Programi"], ["biblioteka", "Biblioteka"], ["tekstovi", "Tekstovi"], ["naslovna", "Naslovna"], ["iskustvo", "Iskustvo"], ["zbunovi", "Žbunovi"], ["utisci", "Utisci"], ["ponuda", "Ponuda"], ["promocija", "Promocija"], ["kuponi", "Kuponi"]];
     app.innerHTML = '<main class="ekran ured">' + demoTraka() + zaglavlje() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Samo za tebe</div><h1>Ure<em>đivanje</em></h1></div>' +
       '<nav class="ured-tabovi okvir" aria-label="Delovi uređivanja">' + tabovi.map(function (t) {
         return '<a href="#/uredjivanje/' + t[0] + '"' + (t[0] === tab ? ' aria-current="page"' : "") + ">" + t[1] + "</a>"; }).join("") + "</nav>" +
       '<div class="okvir" id="ured-sadrzaj"><p class="tiho">Učitavam...</p></div><p id="javi" class="javi" role="status"></p></main>' + meni("ured");
     var mesto = document.getElementById("ured-sadrzaj");
-    var f = { pregled: uredPregled, polaznici: uredPolaznici, kutak: uredKutak, sadrzaj: uredSadrzaj, biblioteka: uredBiblioteka, tekstovi: uredTekstovi, naslovna: uredNaslovna, iskustvo: uredIskustvo, zbunovi: uredZbunovi, ponuda: uredPonuda, promocija: uredPromocija, kuponi: uredKuponi }[tab] || uredPregled;
+    var f = { pregled: uredPregled, polaznici: uredPolaznici, kutak: uredKutak, sadrzaj: uredSadrzaj, biblioteka: uredBiblioteka, tekstovi: uredTekstovi, naslovna: uredNaslovna, iskustvo: uredIskustvo, zbunovi: uredZbunovi, utisci: uredUtisci, ponuda: uredPonuda, promocija: uredPromocija, kuponi: uredKuponi }[tab] || uredPregled;
     Promise.resolve(f(mesto)).catch(function (e) { console.error(e); mesto.innerHTML = '<div class="poruka">Nije učitano. Osveži stranicu.</div>'; });
   }
 
@@ -2190,6 +2195,97 @@
         });
       });
     }).catch(function (e) { console.error(e); document.getElementById("zbunovi-lista").innerHTML = '<p class="tiho">Crteži nisu učitani. Proveri da li si pokrenula zbun.sql u Supabase-u.</p>'; });
+  }
+
+  // Utisci sa forme utisci.html (testeri i kupci): zbir na vrhu, pa svaki odgovor posebno.
+  var UTISCI_PITANJA = [["ime", "Ime"], ["kupovina", "Kupovina"], ["sta_je_zbunilo", "Šta je zbunilo"], ["kartica", "Kasa tražila karticu"], ["ulaz", "Ušao preko mejla"], ["ulaz_problem", "Problem pri ulasku"],
+    ["vecere", "Koliko večeri"], ["osetio_u_telu", "Šta je osetio u telu"], ["san", "Pomogla da zaspi (1-5)"], ["sta_bi_promenio", "Šta bi promenio"], ["cena", "Koliko bi platio"], ["dozvola", "Sme da se objavi"]];
+  function uredUtisci(mesto) {
+    mesto.innerHTML = '<section class="ured-blok"><div class="nadnaslov">Utisci</div><p class="tiho">Odgovori sa forme <a href="utisci.html" target="_blank">utisci.html</a>. Formu može da popuni svako ko ima link, a odgovore vidiš samo ti.</p><div id="utisci-lista"><p class="tiho">Učitavam...</p></div></section>';
+    baza.sviUtisci().then(function (l) {
+      var el = document.getElementById("utisci-lista");
+      if (!l.length) { el.innerHTML = '<p class="tiho" style="margin-top:12px">Još nema utisaka.</p>'; return; }
+      function broj(k) { var m = {}; l.forEach(function (u) { var v = (u.odgovori || {})[k]; if (v) m[v] = (m[v] || 0) + 1; }); return Object.keys(m).map(function (v) { return esc(v) + " <strong>" + m[v] + "</strong>"; }).join(" · ") || "-"; }
+      var sanovi = l.map(function (u) { return +((u.odgovori || {}).san) || 0; }).filter(Boolean);
+      var prosek = sanovi.length ? (sanovi.reduce(function (a, b) { return a + b; }, 0) / sanovi.length).toFixed(1).replace(".", ",") : "-";
+      el.innerHTML = '<div class="utisci-zbir"><p><span class="oznaka">Odgovora</span><br><strong style="font-size:26px;font-family:var(--serif)">' + l.length + '</strong></p>' +
+        '<p><span class="oznaka">Pomogla da zaspi, prosek</span><br><strong style="font-size:26px;font-family:var(--serif)">' + prosek + ' / 5</strong></p></div>' +
+        '<p class="tiho"><strong>Kupovina:</strong> ' + broj("kupovina") + '</p><p class="tiho"><strong>Kasa tražila karticu:</strong> ' + broj("kartica") + '</p>' +
+        '<p class="tiho"><strong>Koliko bi platili:</strong> ' + broj("cena") + '</p><p class="tiho"><strong>Dozvola za objavu:</strong> ' + broj("dozvola") + "</p>" +
+        l.map(function (u) {
+          var o = u.odgovori || {};
+          return '<details class="modul-ured"><summary>' + esc(o.ime || "Bez imena") + ' <span class="tiho">· ' + esc(datumTekst(u.datum)) + (o.san ? " · san " + esc(o.san) + "/5" : "") + (o.dozvola === "Da" ? " · sme da se objavi" : "") + "</span></summary>" +
+            UTISCI_PITANJA.filter(function (q) { return o[q[0]]; }).map(function (q) { return '<p class="tiho" style="margin-top:8px"><strong>' + q[1] + "</strong><br>" + esc(o[q[0]]).replace(/\n/g, "<br>") + "</p>"; }).join("") +
+            (o.dozvola && o.dozvola !== "Ne" ? blokObjave(u, o) : '<p class="tiho" style="margin-top:12px">Ovaj utisak se ne objavljuje, osoba nije dala dozvolu.</p>') + "</details>";
+        }).join("");
+      el.querySelectorAll("[data-objavi]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          var id = b.dataset.objavi, tekst = document.getElementById("ob-tekst-" + id).value.trim().replace(/^[„"]|[”"]$/g, ""), potpis = document.getElementById("ob-potpis-" + id).value.trim();
+          var naPonudi = document.getElementById("ob-ponuda-" + id).checked, naSajtu = document.getElementById("ob-sajt-" + id).checked, ponudaId = vr("ob-gde-" + id);
+          if (!tekst) { javi("Upiši tekst utiska.", true); return; }
+          if (!naPonudi && !naSajtu) { javi("Štikliraj gde da se utisak vidi.", true); return; }
+          b.disabled = true; b.textContent = "Objavljujem...";
+          objaviUtisak(id, tekst, potpis, naPonudi ? ponudaId : null, naSajtu).then(function () { javi("Utisak je objavljen."); uredUtisci(mesto); })
+            .catch(function (e) { console.error(e); b.disabled = false; b.textContent = "Objavi"; javi("Utisak nije objavljen: " + ((e && e.message) || "greška"), true); });
+        });
+      });
+      el.querySelectorAll("[data-skini]").forEach(function (b) {
+        b.addEventListener("click", function () { skiniUtisak(b.dataset.skini).then(function () { javi("Utisak je skinut."); uredUtisci(mesto); }).catch(function (e) { javi("Nije uspelo: " + ((e && e.message) || "greška"), true); }); });
+      });
+    }).catch(function (e) { console.error(e); document.getElementById("utisci-lista").innerHTML = '<p class="tiho">Utisci nisu učitani. Proveri da li si pokrenula utisci.sql u Supabase-u.</p>'; });
+  }
+
+  // Objavljivanje utisaka: na stranicu ponude u Prostoru (polje Utisci te ponude) i/ili na sajt (podešavanje utisciSajt).
+  function objavljeno(id) {
+    var o = (PODESAVANJA.objavljeniUtisci || {})[id];
+    return o || null;
+  }
+  function blokObjave(u, o) {
+    var id = String(u.id), ob = objavljeno(id);
+    if (ob) return '<div class="objava-blok"><p class="tiho"><strong>Objavljeno</strong>' + (ob.ponuda ? " · na stranici: " + esc((ponudaZa(ob.ponuda) || {}).naziv || ob.ponuda) : "") + (ob.sajt ? " · na sajtu" : "") + '</p><blockquote>„' + esc(ob.tekst) + '”</blockquote><p class="tiho">' + esc(ob.potpis) + '</p><button class="malo-dugme" data-skini="' + esc(id) + '">Skini sa sajta i platforme</button></div>';
+    var ponude = Object.keys(Object.assign({}, OSNOVNI.ponuda || {}, PODESAVANJA.ponuda || {})).map(function (k) { var p = ponudaZa(k); return p ? [k, p.naziv || k] : null; }).filter(Boolean);
+    var gde = u.proizvod && ponude.some(function (x) { return x[0] === u.proizvod; }) ? u.proizvod : (ponude[0] || [""])[0];
+    var predlog = o.osetio_u_telu || "";
+    return '<div class="objava-blok forma-ured"><div class="nadnaslov" style="margin:0">Objavi kao utisak</div>' +
+      (o.dozvola !== "Da" ? '<p class="tiho">Osoba je tražila da joj prvo pokažeš tekst pre objave.</p>' : "") +
+      polje("ob-tekst-" + id, "Tekst utiska (možeš da ga skratiš ili spojiš odgovore)", predlog, "dugo") +
+      izbor("ob-potpis-" + id, "Potpis", [["Polaznik", "Polaznik"], ["Polaznica", "Polaznica"], ["Polaznik Prostora", "Polaznik Prostora"], ["Polaznica Prostora", "Polaznica Prostora"]], "Polaznica") +
+      '<label class="cek"><input type="checkbox" id="ob-ponuda-' + esc(id) + '" checked> Na stranici ponude u Prostoru</label>' +
+      izbor("ob-gde-" + id, "Koja ponuda", ponude, gde) +
+      '<label class="cek"><input type="checkbox" id="ob-sajt-' + esc(id) + '"> Na sajtu upoznajsebe.com, u delu Utisci</label>' +
+      '<button class="dugme" data-objavi="' + esc(id) + '" style="align-self:flex-start;width:auto;padding:16px 28px">Objavi</button></div>';
+  }
+  function objaviUtisak(id, tekst, potpis, ponudaId, naSajtu) {
+    var blok = "„" + tekst + "”\n- " + potpis;
+    var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {})), obj = JSON.parse(JSON.stringify(PODESAVANJA.objavljeniUtisci || {})), sajt = (PODESAVANJA.utisciSajt || []).slice();
+    var koraci = Promise.resolve();
+    if (ponudaId) {
+      var o = ponudaZa(ponudaId) || { id: ponudaId }, staro = poljePonude(o, "utisci", UTISCI_OSNOVNI);
+      sve[ponudaId] = sve[ponudaId] || {}; sve[ponudaId].utisci = blok + (staro ? "\n\n" + staro : "");
+      koraci = koraci.then(function () { return baza.sacuvajPodesavanje("ponuda", sve); }).then(function () { PODESAVANJA.ponuda = sve; });
+    }
+    if (naSajtu) {
+      sajt.unshift({ id: id, tekst: tekst, potpis: potpis });
+      koraci = koraci.then(function () { return baza.sacuvajPodesavanje("utisciSajt", sajt); }).then(function () { PODESAVANJA.utisciSajt = sajt; });
+    }
+    obj[id] = { tekst: tekst, potpis: potpis, ponuda: ponudaId, sajt: !!naSajtu, blok: blok };
+    return koraci.then(function () { return baza.sacuvajPodesavanje("objavljeniUtisci", obj); }).then(function () { PODESAVANJA.objavljeniUtisci = obj; });
+  }
+  function skiniUtisak(id) {
+    var obj = JSON.parse(JSON.stringify(PODESAVANJA.objavljeniUtisci || {})), ob = obj[id]; if (!ob) return Promise.resolve();
+    var koraci = Promise.resolve();
+    if (ob.ponuda) {
+      var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {})), o = ponudaZa(ob.ponuda) || { id: ob.ponuda };
+      var ostalo = blokovi(poljePonude(o, "utisci", "")).filter(function (b) { return b !== ob.blok; }).join("\n\n");
+      sve[ob.ponuda] = sve[ob.ponuda] || {}; sve[ob.ponuda].utisci = ostalo;
+      koraci = koraci.then(function () { return baza.sacuvajPodesavanje("ponuda", sve); }).then(function () { PODESAVANJA.ponuda = sve; });
+    }
+    if (ob.sajt) {
+      var sajt = (PODESAVANJA.utisciSajt || []).filter(function (x) { return String(x.id) !== String(id); });
+      koraci = koraci.then(function () { return baza.sacuvajPodesavanje("utisciSajt", sajt); }).then(function () { PODESAVANJA.utisciSajt = sajt; });
+    }
+    delete obj[id];
+    return koraci.then(function () { return baza.sacuvajPodesavanje("objavljeniUtisci", obj); }).then(function () { PODESAVANJA.objavljeniUtisci = obj; });
   }
 
   function uredIskustvo(mesto) {
