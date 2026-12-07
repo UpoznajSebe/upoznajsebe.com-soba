@@ -395,9 +395,9 @@ a.nedostupno{opacity:.5;pointer-events:none}
 
 .basta-mini{display:block;text-decoration:none;color:inherit;overflow:hidden}
 .basta-mini{display:flex!important;align-items:center;gap:14px;padding:18px 20px}
-.basta-mini-cvece{display:flex;flex:none}
-.basta-mini-cvece img{width:54px;height:54px;margin-right:-16px}
-.basta-mini-tekst{display:flex;flex-direction:column;gap:2px;padding-left:12px}
+.basta-mini-slika{flex:none;width:96px;height:110px;overflow:hidden;background:var(--iv);position:relative}
+.basta-mini-slika canvas{position:absolute;left:0;bottom:0;width:100%;height:auto;display:block}
+.basta-mini-tekst{display:flex;flex-direction:column;gap:2px;padding-left:6px}
 .basta-broj{font-family:var(--serif);font-size:26px;color:var(--ink);line-height:1.1}
 #zbun-pozadina{position:fixed;inset:0;z-index:0;pointer-events:none;overflow:hidden}
 #zbun-pozadina canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 100%;transform:scale(1.65);transform-origin:50% 100%}

@@ -994,12 +994,12 @@
   }
   function karticaBaste() {
     var b = LICNO.basta || [];
-    return '<a class="kartica basta-mini" href="#/basta" aria-label="Tvoja bašta"><span class="basta-mini-cvece">' +
-      (b.length ? b.slice(-3).map(function (x, j) { return cvet(x.k + x.d + (b.length - Math.min(3, b.length) + j), true); }).join("") : cvet("prvi-cvet", true)) + "</span>" +
+    return '<a class="kartica basta-mini" href="#/basta" aria-label="Tvoja bašta"><span class="basta-mini-slika"><canvas id="basta-mini-platno" aria-hidden="true"></canvas></span>' +
       '<span class="basta-mini-tekst"><span class="nadnaslov">Tvoja bašta</span><span class="basta-broj">' +
       (b.length ? "Tvoj ružin žbun" : "Čeka prvu klicu") + "</span>" +
       '<span class="tiho">' + (b.length ? "Razvio se " + b.length + " " + mnozina(b.length, "put", "puta", "puta") + ". Raste svaki put kad nešto odslušaš do kraja." : "Kad prvi put odslušaš nešto do kraja, tvoj žbun nikne.") + "</span></span></a>";
   }
+
 
   function ekranBasta(pristup, napredak) {
     var b = LICNO.basta || [], vidjeno = LICNO.bastaVidjeno || 0, doz = sveDozvole(pristup, napredak);
@@ -1137,6 +1137,7 @@
     }).catch(function () {});
     poveziStanje();
     popuniPorukuMilice();
+    var bm = document.getElementById("basta-mini-platno"); if (bm) crtajZbunNa(bm, (LICNO.basta || []).length).catch(function (e) { console.error(e); });
     app.querySelectorAll("[data-tema]").forEach(function (b) {
       b.addEventListener("click", function () { baza.sacuvajLicno({ tema: b.dataset.tema }).catch(function (e) { console.error(e); }); ekranSoba(pristup, napredak); });
     });
