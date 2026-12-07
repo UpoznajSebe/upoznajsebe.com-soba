@@ -133,9 +133,11 @@ button:disabled{opacity:.6}
     <span class="potpis">Milica</span>
   </div>
 </main>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 (function () {
-  var ADRESA = "https://formspree.io/f/meeybrbg";
+  var C = window.SOBA_CONFIG || {};
   var f = document.getElementById("forma"), g = document.getElementById("greska");
   f.addEventListener("submit", function (e) {
     e.preventDefault(); g.textContent = "";
@@ -148,8 +150,11 @@ button:disabled{opacity:.6}
       return;
     }
     var b = f.querySelector("button"); b.disabled = true; b.textContent = "Šaljem...";
-    fetch(ADRESA, { method: "POST", body: new FormData(f), headers: { Accept: "application/json" } })
-      .then(function (r) { if (!r.ok) throw new Error(r.status); document.getElementById("forma-deo").classList.add("sakriveno"); document.getElementById("hvala").classList.remove("sakriveno"); window.scrollTo(0, 0); })
+    var odg = {}; new FormData(f).forEach(function (v, k) { if (k.charAt(0) !== "_" && k !== "vrsta" && String(v).trim()) odg[k] = String(v).trim(); });
+    if (f._gotcha.value) return;
+    var sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KLJUC);
+    sb.from("utisci").insert({ proizvod: "relaksacija-za-rad-sa-telom", odgovori: odg })
+      .then(function (r) { if (r.error) throw r.error; document.getElementById("forma-deo").classList.add("sakriveno"); document.getElementById("hvala").classList.remove("sakriveno"); window.scrollTo(0, 0); })
       .catch(function () { b.disabled = false; b.textContent = "Pošalji utiske"; g.textContent = "Utisci nisu poslati. Proveri internet i pokušaj ponovo."; });
   });
 })();

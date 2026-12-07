@@ -359,6 +359,10 @@
       return sb.from("utisci").select("id,datum,proizvod,odgovori").order("datum", { ascending: false }).limit(500)
         .then(function (r) { if (r.error) throw r.error; return r.data; });
     },
+    obrisiUtisak: function (id) {
+      if (DEMO) { pisi("soba_utisci", citaj("soba_utisci", []).filter(function (u) { return String(u.id) !== String(id); })); return Promise.resolve(); }
+      return sb.from("utisci").delete().eq("id", id).then(function (r) { if (r.error) throw r.error; });
+    },
     sviUpitnici: function () {
       if (DEMO) { var u = citaj("soba_upitnik", null); return Promise.resolve(u ? [{ email: "proba@mejl.com", odgovori: u, napravljeno: new Date().toISOString() }] : []); }
       return sb.from("upitnik").select("email,odgovori,napravljeno").order("napravljeno", { ascending: false }).limit(50)
@@ -2216,7 +2220,8 @@
           var o = u.odgovori || {};
           return '<details class="modul-ured"><summary>' + esc(o.ime || "Bez imena") + ' <span class="tiho">· ' + esc(datumTekst(u.datum)) + (o.san ? " · san " + esc(o.san) + "/5" : "") + (o.dozvola === "Da" ? " · sme da se objavi" : "") + "</span></summary>" +
             UTISCI_PITANJA.filter(function (q) { return o[q[0]]; }).map(function (q) { return '<p class="tiho" style="margin-top:8px"><strong>' + q[1] + "</strong><br>" + esc(o[q[0]]).replace(/\n/g, "<br>") + "</p>"; }).join("") +
-            (o.dozvola && o.dozvola !== "Ne" ? blokObjave(u, o) : '<p class="tiho" style="margin-top:12px">Ovaj utisak se ne objavljuje, osoba nije dala dozvolu.</p>') + "</details>";
+            (o.dozvola && o.dozvola !== "Ne" ? blokObjave(u, o) : '<p class="tiho" style="margin-top:12px">Ovaj utisak se ne objavljuje, osoba nije dala dozvolu.</p>') +
+            '<button class="malo-dugme" data-obrisi="' + esc(String(u.id)) + '" style="margin-top:14px">Obriši ovaj odgovor</button></details>';
         }).join("");
       el.querySelectorAll("[data-objavi]").forEach(function (b) {
         b.addEventListener("click", function () {
@@ -2227,6 +2232,15 @@
           b.disabled = true; b.textContent = "Objavljujem...";
           objaviUtisak(id, tekst, potpis, naPonudi ? ponudaId : null, naSajtu).then(function () { javi("Utisak je objavljen."); uredUtisci(mesto); })
             .catch(function (e) { console.error(e); b.disabled = false; b.textContent = "Objavi"; javi("Utisak nije objavljen: " + ((e && e.message) || "greška"), true); });
+        });
+      });
+      el.querySelectorAll("[data-obrisi]").forEach(function (b) {
+        b.addEventListener("click", function () {
+          if (!b.dataset.siguran) { b.dataset.siguran = "1"; b.textContent = "Sigurno? Klikni ponovo za brisanje"; return; }
+          b.disabled = true;
+          var id = b.dataset.obrisi, korak = objavljeno(id) ? skiniUtisak(id) : Promise.resolve();
+          korak.then(function () { return baza.obrisiUtisak(isNaN(+id) ? id : +id); }).then(function () { javi("Odgovor je obrisan."); uredUtisci(mesto); })
+            .catch(function (e) { console.error(e); b.disabled = false; javi("Odgovor nije obrisan: " + ((e && e.message) || "greška"), true); });
         });
       });
       el.querySelectorAll("[data-skini]").forEach(function (b) {
