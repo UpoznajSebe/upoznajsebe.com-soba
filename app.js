@@ -55,7 +55,9 @@
       : "https://player.vimeo.com/video/" + encodeURIComponent(String(v).replace(/\D/g, "")) + "?dnt=1&title=0&byline=0&portrait=0";
     return '<iframe' + (id && !yt ? ' id="' + id + '"' : "") + ' src="' + src + '" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowfullscreen title="' + esc(naslov) + '"></iframe>';
   }
-  function oznaka(p, m) { return clanstvo(p) ? (m.mesec || "Ovog meseca") : "Modul " + m.rim; }
+  function oznaka(p, m) { return clanstvo(p) ? (m.mesec || "Ovog meseca") : "Modul " + brojM(m); }
+  // Broj modula arapskim brojem (u bazi i dalje stoji rimski).
+  function brojM(m) { return RIM.indexOf(m.rim) + 1 || m.rim; }
   function redosled(p) { return clanstvo(p) ? p.moduli.slice().reverse() : p.moduli; }
   var DEMO = !(C.SUPABASE_URL && C.SUPABASE_KLJUC);
   var app = document.getElementById("app");
@@ -105,12 +107,22 @@
   function pozdrav() { var h = new Date().getHours(); return h < 11 ? "jutro" : h < 18 ? "dan" : "veče"; }
   function vreme(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   var IKONA = {
-    soba: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>',
-    dnevnik: '<path d="M5 4h11a3 3 0 0 1 3 3v13H8a3 3 0 0 1-3-3z"/><path d="M5 17a3 3 0 0 1 3-3h11"/>',
-    bib: '<path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/>',
-    ured: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+    soba: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
+    tekst: '<path d="M12 6.5C10 5 7 4.6 4 5v13c3-.4 6 0 8 1.5 2-1.5 5-1.9 8-1.5V5c-3-.4-6 0-8 1.5zM12 6.5v13"/>',
+    dnevnik: '<path d="M5 19l1-4L16 5l3 3L9 18z"/><path d="M14 7l3 3"/>',
+    prog: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
+    ured: '<circle cx="12" cy="12" r="3"/><path d="M12 4v2.500M12 17.500V20M4 12h2.500M17.500 12H20M6.300 6.300l1.800 1.800M15.900 15.900l1.800 1.800M17.700 6.300l-1.800 1.800M8.100 15.900l-1.800 1.800"/>',
+    vezba: '<path d="M19 5C10 4.5 5 9 5.5 18.5 14 19 19.5 14 19 5zM5.5 18.500L13 11"/>',
+    video: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10.5 9.200v5.600l4.600-2.800z"/>',
+    mejl: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M4 8l8 5.500L20 8"/>',
+    kart: '<rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="M3 10h18"/>',
+    vrata: '<path d="M6 20V5a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v15M3.500 20h17M14 12v1"/>',
+    nazad: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    kvaka: '<path d="M6 12.500l4 4 8-9"/>',
+    nota: '<path d="M9 17.500V6l10-2v11.500"/><circle cx="6.5" cy="17.500" r="2.500"/><circle cx="16.500" cy="15.500" r="2.500"/>',
+    tiho: '<path d="M9 17.500V6l10-2v11.500M4 4l16 16"/>'
   };
-  function ikona(d, v) { return '<svg width="' + (v || 21) + '" height="' + (v || 21) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true">' + d + "</svg>"; }
+  function ikona(d, v) { return '<svg width="' + (v || 22) + '" height="' + (v || 22) + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + "</svg>"; }
   var STRELICA = '<svg class="strelica" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
 
   /* ---------- baza ---------- */
@@ -285,7 +297,7 @@
       return sb.from("pristup").upsert(redovi, { onConflict: "email,program" }).then(function (r) {
         if (r.error) throw r.error;
         if (!poklon) return;
-        // 6 meseci Kutka na poklon; ako Kutak već postoji, ne diramo ga.
+        // 6 meseci pristupa Prostoru; ako Kutak već postoji, ne diramo ga.
         return sb.from("pristup").upsert([{ email: email, program: "mesecna-soba", aktivan: true, izvor: "poklon", azurirano: new Date().toISOString(),
           istice: new Date(Date.now() + 182 * 864e5).toISOString() }], { onConflict: "email,program", ignoreDuplicates: true })
           .then(function (r2) { if (r2.error) throw r2.error; });
@@ -423,11 +435,11 @@
       { id: "vrednost", naziv: "Osećaj da nisam dovoljno dobar", ponuda: "koren", recenica: "Modul o školi i ocenama je o tome odakle dolazi glas koji te stalno meri." },
       { id: "vidljivost", naziv: "Da me vide, da kažem svoje", ponuda: "relaksacija-za-rad-na-vidljivosti", recenica: "Za trenutke kad treba da se javiš, objaviš ili tražiš više, a telo kaže stani." },
       { id: "novac", naziv: "Novac i primanje", ponuda: "relaksacija-novac", recenica: "Vođena fantazija o tome šta ti je o novcu rečeno dok si bio mali." },
-      { id: "teze", naziv: "Ne znam tačno, samo mi je teško", ponuda: "mesecna-soba", recenica: "Kutak ti svakog meseca donosi jedan video, tekst i vežbu, bez pritiska." }
+      { id: "teze", naziv: "Ne znam tačno, samo mi je teško", ponuda: "mesecna-soba", recenica: "Prostor ti svakog meseca donosi jedan video, tekst i vežbu, bez pritiska." }
     ],
     stanja: [
       { id: "napet", naziv: "Napeto mi je", tekst: "Pre bilo čega, spusti ramena i izdahni duže nego što udišeš, tri puta. Telo koje je napeto ne treba savet, treba da uspori.", dugme: "Otvori relaksaciju", link: "#/biblioteka" },
-      { id: "umoran", naziv: "Umoran sam", tekst: "Danas ne moraš ništa da gledaš do kraja. Pročitaj jedan kratak tekst ili zapiši jednu rečenicu u dnevnik. I to se računa.", dugme: "Kutak za čitanje", link: "#/citanje" },
+      { id: "umoran", naziv: "Umoran sam", tekst: "Danas ne moraš ništa da gledaš do kraja. Pročitaj jedan kratak tekst ili zapiši jednu rečenicu u dnevnik. I to se računa.", dugme: "Otvori tekstove", link: "#/citanje" },
       { id: "mirno", naziv: "Mirno mi je", tekst: "Mir je dobar trenutak za vežbu. Ono što uradiš kad je mirno, telo lakše zapamti za dane kad nije.", dugme: "Vežba ovog meseca", link: "#/program/mesecna-soba" },
       { id: "neznam", naziv: "Ne znam", tekst: "I to je odgovor. Sedi minut, stavi ruku na stomak i primeti šta se tu dešava. Ne moraš to da imenuješ.", dugme: "Zapiši u dnevnik", link: "#/dnevnik" }
     ]
@@ -554,7 +566,7 @@
   function karticaDobrodoslice() {
     if (LICNO.dobrodoslica) return "";
     var d = iskustvo().dobrodoslica, ime = prvoIme();
-    return '<section class="dobrodoslica" id="dobrodoslica" aria-label="Dobrodošlica"><div class="glava"><img src="slike/milica.jpg" alt="Milica Bilbija"><span><span class="nadnaslov" style="font-size:10px">Dobrodošlica</span>' +
+    return '<section class="dobrodoslica" id="dobrodoslica" aria-label="Dobrodošlica"><div class="glava"><img src="' + MILICA + '" alt="Milica Bilbija"><span><span class="nadnaslov" style="font-size:10px">Dobrodošlica</span>' +
       '<span style="display:block;font-family:var(--serif);font-size:24px;color:var(--ink)">' + esc(ime ? ime + ", " + d.naslov.charAt(0).toLowerCase() + d.naslov.slice(1) : d.naslov) + "</span></span></div>" +
       (d.video ? '<div class="video">' + videoOkvir(d.video, "Dobrodošlica") + "</div>" : "") +
       (d.tekst ? '<p class="tekst">' + esc(d.tekst) + '</p><span class="potpis">Milica</span>' : "") +
@@ -611,13 +623,13 @@
     if (pon && pon.skrivena) pon = null;
     var h = '<main class="ekran test">' + demoTraka() + '<div class="okvir pozdrav"><a class="malo-dugme" href="#/program/' + p.id + '">← ' + esc(p.naziv) + "</a>" +
       '<div class="nadnaslov">' + (max <= 2 ? "Najizraženiji, ali blago" : "Tvoj najglasniji koren") + "</div><h1>" + esc(lead.naziv) + "</h1>" +
-      (m ? '<p class="tiho" style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:var(--go)">Modul ' + esc(m.rim) + " · " + esc(m.naziv) + "</p>" : "") +
+      (m ? '<p class="tiho" style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:var(--go)">Modul ' + esc(brojM(m)) + " · " + esc(m.naziv) + "</p>" : "") +
       '<p class="tekst">' + esc(lead.opis) + "</p>" + (lead.recenica ? '<p class="recenica-velika">„' + esc(lead.recenica) + "”</p>" : "") + "</div>";
     if (max <= 2) h += '<div class="okvir"><p class="poruka-meseca">Nijedan koren se kod tebe trenutno ne javlja jako. Gledaj module redom i u dnevnik upisuj trenutke kad telo ipak odreaguje. Često se koren pokaže tek kad scena iz modula pogodi pravo mesto.</p></div>';
     else if (izj.length > 1) h += '<div class="okvir"><p class="poruka-meseca">Kod tebe su podjednako glasni: ' + izj.map(function (x) { return x.r.naziv; }).join(" i ") + ". To se često dešava, jer se periodi odrastanja nastavljaju jedan na drugi. Kreni od ranijeg, jer kasniji koren obično raste iz njega.</p></div>";
     h += '<section class="okvir blok"><div class="nadnaslov">Na šta da obratiš pažnju dok gledaš</div><ul class="lista-saveta">' +
       (lead.saveti || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul>" +
-      (m ? '<p class="tiho">Gledaj sve module redom, od prvog. Na Modulu ' + esc(m.rim) + " zastani duže, pogledaj ga dva puta i ne žuri sa zadatkom. U programu je označen kao tvoj modul.</p>" : "") + "</section>";
+      (m ? '<p class="tiho">Gledaj sve module redom, od prvog. Na Modulu ' + esc(brojM(m)) + " zastani duže, pogledaj ga dva puta i ne žuri sa zadatkom. U programu je označen kao tvoj modul.</p>" : "") + "</section>";
     if (drugi) h += '<section class="okvir blok"><div class="nadnaslov">Drugi po jačini</div><p class="tekst"><strong style="font-weight:500">' + esc(drugi.r.naziv) + "</strong>. " + esc((drugi.r.saveti || [])[0] || "") + "</p></section>";
     h += '<section class="okvir blok"><div class="nadnaslov">' + (pre ? "Pre i sada" : "Svi koreni") + '</div><div class="koreni-trake">' + red.map(function (x) {
       var sad = procenat(x.r, x.v), ranije = pre ? procenat(x.r, pre.rez[x.r.id] || 0) : null;
@@ -636,11 +648,11 @@
     var T = testKorena(); if (p.id !== T.program) return "";
     var t = LICNO.test, sve = p.moduli.length && p.moduli.every(function (m) { var x = napredak[p.id + "/" + m.id]; return x && x.gotovo; });
     if (!t) return '<section class="okvir test-poziv"><div class="nadnaslov">Pre prvog modula</div><h3>Koji koren je u tebi najglasniji?</h3>' +
-      '<p class="tekst">Kratak test od tri minuta pokazuje na koji modul da zastaneš duže. Rezultat vidiš samo ti.</p><a class="dugme" href="#/test-korena">Uradi test</a></section>';
+      '<p class="tekst">Kratak test od tri minuta pokazuje na koji modul da zastaneš duže. Rezultat vidiš samo ti.</p><a class="dugme obrub" href="#/test-korena">Uradi test</a></section>';
     var r = korenPo(t.vodeci), m = r && p.moduli.filter(function (x) { return x.id === r.modul; })[0];
     if (sve && (LICNO.testovi || []).length < 2) return '<section class="okvir test-poziv"><div class="nadnaslov">Prošao si ceo program</div><h3>Uradi test još jednom</h3>' +
-      '<p class="tekst">Uporedi sa prvim rezultatom, koren po koren. Promena se često vidi tek kad se stavi jedno pored drugog.</p><a class="dugme" href="#/test-korena">Ponovi test</a></section>';
-    return '<a class="okvir test-poziv mali" href="#/test-korena/rezultat"><span class="nadnaslov">Tvoj koren</span><span class="ime">' + esc(r ? r.naziv : "") + (m ? " · Modul " + esc(m.rim) : "") + "</span>" +
+      '<p class="tekst">Uporedi sa prvim rezultatom, koren po koren. Promena se često vidi tek kad se stavi jedno pored drugog.</p><a class="dugme obrub" href="#/test-korena">Ponovi test</a></section>';
+    return '<a class="okvir test-poziv mali" href="#/test-korena/rezultat"><span class="nadnaslov">Tvoj koren</span><span class="ime">' + esc(r ? r.naziv : "") + (m ? " · Modul " + esc(brojM(m)) : "") + "</span>" +
       (r && r.recenica ? '<span class="tiho" style="font-family:var(--serif);font-style:italic;font-size:18px;color:var(--pl)">„' + esc(r.recenica) + "”</span>" : "") + "</a>";
   }
   function tvojModul(p, m) {
@@ -655,7 +667,7 @@
   }
   function porukaPosle(p, m) {
     app.innerHTML = '<main class="pauza posle"><div style="display:flex;flex-direction:column;gap:18px;align-items:center;width:100%">' +
-      '<img src="slike/milica.jpg" alt="Milica Bilbija" class="posle-foto"><div class="nadnaslov">Posle modula ' + esc(m.rim) + "</div>" +
+      '<img src="' + MILICA + '" alt="Milica Bilbija" class="posle-foto"><div class="nadnaslov">Posle modula ' + esc(brojM(m)) + "</div>" +
       (m.posle ? '<p class="posle-tekst">' + esc(m.posle) + "</p>" : "") +
       (m.posleZvuk ? '<div class="video" style="width:100%">' + videoOkvir(m.posleZvuk, "Poruka od Milice") + "</div>" : "") +
       '<span class="potpis">Milica</span></div><div style="width:100%;display:flex;flex-direction:column;gap:6px">' +
@@ -677,12 +689,12 @@
       "Šta ako mi bude teško dok gledam?\nSvaki modul počinje kratkom pauzom za disanje i možeš da staneš kad god želiš. Program je edukativan i ne zamenjuje rad sa stručnjakom. Ako ti je sada veoma teško, potraži podršku uživo.",
       "Kojim tempom idem?\nSvojim. Devet modula, svaki ima video, zadatak za nedelju i stranu u dnevniku. Pristup imaš 3 godine, pa možeš da se vraćaš koliko god puta želiš.",
       "Kako funkcionišu rate?\nPlaćaš 4 rate po 60 €, jednom mesečno. Sa svakom ratom otvara se novi deo programa. Rate se naplaćuju same.",
-      "Šta dobijam uz program?\n6 meseci Kutka na poklon: svakog meseca novi video, tekstovi i vežba. Na početku te čeka i kratak test koji pokazuje na koji modul da zastaneš duže."
+      "Šta dobijam uz program?\n6 meseci pristupa Prostoru: svakog meseca novi video, tekstovi i vežba. Na početku te čeka i kratak test koji pokazuje na koji modul da zastaneš duže."
     ].join("\n\n"),
     "mesecna-soba": [
       "Mogu li da otkažem?\nMožeš, kad god želiš. Otkazuješ preko linka u mejlu koji dobiješ posle uplate, ili mi pišeš i ja to uradim. Pristup ti ostaje do kraja plaćenog meseca.",
-      "Šta ako jednog meseca nemam vremena?\nNe propuštaš ništa. Raniji meseci ostaju u Kutku dok si član, pa nastavljaš kad se vratiš.",
-      "Da li je ovo terapija?\nNije. Kutak je edukativan i namenjen samostalnom radu. Pomaže ti da razumeš svoju priču, ali ne zamenjuje rad sa stručnjakom uživo."
+      "Šta ako jednog meseca nemam vremena?\nNe propuštaš ništa. Raniji meseci ostaju u Prostoru dok si član, pa nastavljaš kad se vratiš.",
+      "Da li je ovo terapija?\nNije. Prostor je edukativan i namenjen samostalnom radu. Pomaže ti da razumeš svoju priču, ali ne zamenjuje rad sa stručnjakom uživo."
     ].join("\n\n"),
     snimak: [
       "Koliko puta mogu da slušam?\nKoliko god želiš. Snimak ostaje u tvojoj Biblioteci u Prostoru.",
@@ -713,14 +725,15 @@
 
   /* ---------- delovi ekrana ---------- */
   function meni(aktivno) {
-    var stavke = [["#/", "soba", "Prostor"], ["#/dnevnik", "dnevnik", "Moj dnevnik"], ["#/biblioteka", "bib", "Biblioteka"]];
+    var stavke = [["#/", "soba", "Početna"], ["#/citanje", "tekst", "Tekstovi"], ["#/dnevnik", "dnevnik", "Dnevnik"], ["#/programi", "prog", "Programi"]];
     if (JE_UREDNIK) stavke.push(["#/uredjivanje", "ured", "Uređivanje"]);
     return '<nav class="meni" aria-label="Glavni meni"><div class="u"><a class="logo meni-logo" href="#/">Upoznaj Sebe</a>' + stavke.map(function (s) {
       return '<a href="' + s[0] + '"' + (s[1] === aktivno ? ' aria-current="page"' : "") + ">" + ikona(IKONA[s[1]]) + s[2] + "</a>";
     }).join("") + "</div></nav>";
   }
   function zaglavlje(desno) {
-    return '<header class="zaglavlje"><a class="logo" href="#/">Upoznaj Sebe</a>' + (desno || "") + "</header>";
+    var nota = korisnik && MUZIKA.ima ? '<button class="krug-dugme bre" data-muzika aria-label="' + (MUZIKA.radi ? "Isključi" : "Uključi") + ' muziku">' + ikona(IKONA[MUZIKA.radi ? "nota" : "tiho"], 20) + "</button>" : "";
+    return '<header class="zaglavlje"><a class="logo" href="#/">Upoznaj Sebe</a><span class="zag-desno">' + (desno || "") + nota + "</span></header>";
   }
   function demoTraka() { return DEMO ? '<div class="demo-traka">Probna verzija · sve što upišeš ostaje samo u ovom pregledaču</div>' : ""; }
   function naslovna(p, visina, velicina, klasa) {
@@ -736,18 +749,24 @@
 
   /* ---------- ekrani ---------- */
   function ekranUlaz(poruka) {
-    app.innerHTML = '<main class="ekran ulaz" style="padding-bottom:40px">' + demoTraka() +
-      '<div class="ulaz-slika"><img src="' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.slikaUlaz) || "slike/cvetovi.jpg") + '" alt=""><div class="sloj"></div>' +
-      '<div class="vrh"><span class="logo" style="color:#fff">Upoznaj Sebe</span></div>' +
-      '<div class="dno"><span class="ozn">Tvoj prostor</span><h1>Upoznaj<em>sebe.</em></h1></div></div>' +
-      '<form id="forma" class="okvir ulaz-forma" novalidate>' +
-      (poruka ? '<div class="poruka" role="status">' + poruka + "</div>" :
-        '<p class="tekst" style="text-align:center">Upiši mejl sa kojim si kupio program. Poslaćemo ti link za ulaz, lozinka ti ne treba.</p>') +
-      '<div style="display:flex;flex-direction:column;gap:8px"><label class="oznaka" for="mejl">Tvoj mejl</label>' +
-      '<input class="polje" id="mejl" type="email" autocomplete="email" inputmode="email" placeholder="ime@mejl.com" required></div>' +
-      '<button class="dugme" type="submit">Pošalji mi link</button>' +
-      '<p class="tiho" style="text-align:center">Link važi sat vremena. Ako ne stigne za par minuta, pogledaj i u Promocije ili Spam.</p>' +
-      '<div class="ulaz-ili"><span>Prvi put si ovde?</span></div><a class="dugme obrub" href="#/ponuda">Pridruži se</a></form></main>';
+    var o = ponudaZa("mesecna-soba") || {}, cena = String(o.cena || "").replace(/\s*meseč\S*/i, "").trim();
+    app.innerHTML = '<main class="ekran ulaz2 bez-menija">' + demoTraka() +
+      '<div class="ulaz-vrh"><div class="okvir ulaz-red"><span class="logo">Upoznaj Sebe</span><button class="dugme obrub ulaz-prijava" type="button" id="idi-prijava">Prijavi se</button></div>' +
+      '<div class="okvir ulaz-naslov"><h1>Uđi u<br><em>Prostor.</em></h1><p>' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenicaUlaz) || "Mesto na koje dolaziš kad hoćeš da razumeš odakle ti ono što danas osećaš.") + "</p></div>" + '<div class="more-slika" id="ulaz-more" style="background-image:url(slike/more/03.jpg)"></div>' + "</div>" +
+      (poruka ? '<div class="okvir"><div class="poruka poruka-gore" role="status">' + poruka + "</div></div>" : "") +
+      (o.skrivena ? "" : '<section class="kartica ulaz-cena" aria-label="Pristup Prostoru"><div class="red-cena"><span><span class="nadnaslov">Pristup Prostoru</span><span class="cena-broj">' + esc(cena) + '</span></span><span class="tiho">mesečno<br>otkažeš kad hoćeš</span></div>' +
+        '<a class="dugme strela" href="' + esc(o.kupi || "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi i relaksacije</a></section>') +
+      '<section class="okvir ulaz-blok"><h2>Kako ulaziš</h2><div class="koraci">' +
+      [["kart", "Platiš karticom", "Upišeš mejl i karticu, traje minut.", ""], ["mejl", "Otvoriš mejl", "Odmah ti stiže dugme za ulaz.", "bre"], ["vrata", "Unutra si", "Lozinka ne postoji, ulaziš samo mejlom.", ""]].map(korakHtml).join("") + "</div></section>" +
+      '<section class="okvir ulaz-blok"><h2>Šta te čeka <em>unutra</em></h2><div class="plocice2">' +
+      [["video", "Nov video", "svakog meseca", ""], ["tekst", "Tekstovi", "čitaš svojim tempom", "bre"], ["vezba", "Vežba", "za taj mesec", "bre"], ["dnevnik", "Dnevnik", "vidiš ga samo ti", ""]].map(function (x) {
+        return '<div class="kartica"><span class="krug-dugme ' + x[3] + '">' + ikona(IKONA[x[0]]) + "</span><h3>" + x[1] + '</h3><p class="tiho">' + x[2] + "</p></div>";
+      }).join("") + '</div><p class="tiho" style="margin-top:18px">Relaksacije i programi se kupuju posebno, i bez pristupa Prostoru.</p></section>' +
+      '<form id="forma" class="kartica ulaz-forma2" novalidate><h2>Već imaš <em>pristup?</em></h2><p class="tekst">Upiši mejl sa kojim si kupio. Poslaćemo ti link za ulaz, lozinka ti ne treba.</p>' +
+      '<label class="vidljivo-citacu" for="mejl">Tvoj mejl</label><input class="polje" id="mejl" type="email" autocomplete="email" inputmode="email" placeholder="ime@mejl.com" required>' +
+      '<button class="dugme strela" type="submit">Pošalji mi link</button>' +
+      '<p class="tiho" style="text-align:center">Link važi sat vremena. Ako ne stigne za par minuta, pogledaj i u Promocije ili Spam.</p></form></main>';
+    document.getElementById("idi-prijava").addEventListener("click", function () { var m = document.getElementById("mejl"); document.getElementById("forma").scrollIntoView({ block: "center", behavior: "smooth" }); m.focus({ preventScroll: true }); });
     document.getElementById("forma").addEventListener("submit", function (e) {
       e.preventDefault();
       var mejl = document.getElementById("mejl").value.trim();
@@ -755,10 +774,10 @@
       var dugme = e.target.querySelector("button"); dugme.disabled = true; dugme.textContent = "Šaljem...";
       baza.prijava(mejl).then(function (r) {
         if (r.demo) { location.hash = "#/"; prikazi(); return; }
-        ekranUlaz("Poslali smo ti link na <strong>" + esc(mejl) + "</strong>. Otvori mejl na ovom uređaju i klikni na link. Ova stranica može da ostane otvorena.");
+        ekranUlaz("Poslali smo ti link na <strong>" + esc(mejl) + "</strong>. Otvori mejl na ovom uređaju i klikni na link. Ova stranica može da ostane otvorena."); window.scrollTo(0, 0);
       }).catch(function (err) {
         console.error(err); dugme.disabled = false; dugme.textContent = "Pošalji mi link";
-        ekranUlaz("Link nije poslat. Proveri da li je mejl tačno upisan, pa probaj ponovo.");
+        ekranUlaz("Link nije poslat. Proveri da li je mejl tačno upisan, pa probaj ponovo."); window.scrollTo(0, 0);
       });
     });
   }
@@ -831,7 +850,7 @@
     return '<section class="kartica put" aria-label="Tvoj put"><div class="nadnaslov">Tvoj put</div>' +
       "<h2>" + (tekuca < 0 ? "Prošao si ceo put. <em>Hvala ti što si ostao.</em>" : tekuca === 0 ? "Počni <em>odavde.</em>" : "Ovde si <em>sada.</em>") + "</h2>" +
       '<div class="put-mapa">' + svg + '<div class="put-stanice">' + redovi + "</div></div>" +
-      '<p class="tiho put-kutak">' + (pristup.indexOf("mesecna-soba") >= 0 ? "Kutak te prati celim putem, svakog meseca." : '<a href="#/ponuda/mesecna-soba">Kutak</a> te prati celim putem, svakog meseca.') + "</p></section>";
+      '<p class="tiho put-kutak">' + (pristup.indexOf("mesecna-soba") >= 0 ? "Prostor te prati celim putem, svakog meseca." : '<a href="#/ponuda/mesecna-soba">Prostor</a> te prati celim putem, svakog meseca.') + "</p></section>";
   }
 
   /* ---------- BAŠTA i DOZVOLE ----------
@@ -874,157 +893,340 @@
     var sad = Date.now();
     if (POSADJENO[kljuc] && sad - POSADJENO[kljuc] < 3e5) return; // isti snimak ne broji dvaput u 5 minuta
     POSADJENO[kljuc] = sad;
+    var novaRuza = !(LICNO.basta || []).some(function (b) { return kljucRuze(b.k) === kljucRuze(kljuc); }); RUZE[kljucRuze(kljuc)] = 1;
     var l = (LICNO.basta || []).concat([{ k: kljuc, d: new Date().toISOString() }]).slice(-600);
-    baza.sacuvajLicno({ basta: l }).catch(function (e) { console.error("basta", e); });
-    crtajBastu();
-    var t = document.getElementById("cvet-poruka"); if (t) t.remove();
-    t = document.createElement("a"); t.id = "cvet-poruka"; t.className = "cvet-poruka"; t.href = "#/basta";
-    var poruka = PORUKA_RASTA[stanjeZbuna(l.length).poslednji] || "Tvoj žbun je porastao.";
-    t.innerHTML = '<img src="slike/zbun/ruza-01.webp" alt=""><span>' + poruka + "<em>Pogledaj</em></span>";
-    document.body.appendChild(t);
-    setTimeout(function () { if (t.parentNode) t.classList.add("odlazi"); }, 7000);
-    setTimeout(function () { if (t.parentNode) t.remove(); }, 8000);
+    baza.sacuvajLicno({ basta: l, ruze: sveRuze() }).catch(function (e) { console.error("ruze", e); });
   }
   function pratiKraj() {
     if (!korisnik) return;
-    var kljuc = location.hash.replace(/^#\/?/, "").split("?")[0] || "prostor";
+    var kljuc = location.hash.replace(/^#\/?/, "").split("?")[0] || "prostor", kr = kljucRuze(kljuc);
     app.querySelectorAll("audio,video").forEach(function (el) {
       if (el.dataset.basta) return; el.dataset.basta = "1";
+      el.addEventListener("play", function () { muzikaStani(); talasiIdu(true); }); el.addEventListener("pause", function () { talasiIdu(false); muzikaVrati(); }); el.addEventListener("ended", function () { talasiIdu(false); muzikaVrati(); });
+      el.addEventListener("timeupdate", function () { if (el.duration) ruzaNapredak(kr, el.currentTime / el.duration); });
+      el.addEventListener("pause", sacuvajRuze);
       el.addEventListener("ended", function () { posadi(kljuc); });
     });
     app.querySelectorAll('iframe[src*="player.vimeo.com"]').forEach(function (f) {
       if (f.dataset.basta || !window.Vimeo) return; f.dataset.basta = "1";
-      try { new Vimeo.Player(f).on("ended", function () { posadi(kljuc); }); } catch (e) {}
+      try {
+        var v = new Vimeo.Player(f);
+        v.on("play", function () { muzikaStani(); talasiIdu(true); }); v.on("pause", function () { sacuvajRuze(); talasiIdu(false); muzikaVrati(); }); v.on("ended", function () { talasiIdu(false); muzikaVrati(); });
+        v.on("timeupdate", function (d) { ruzaNapredak(kr, d.percent || 0); });
+        v.on("ended", function () { posadi(kljuc); });
+      } catch (e) {}
     });
   }
   if (window.MutationObserver) new MutationObserver(pratiKraj).observe(app, { childList: true, subtree: true });
-  /* Slike na karticama: svaka kartica dobija drugu sliku iz Prostora (samo slike u bojama platforme),
-     i pri svakom ulasku redosled je drugačiji. Ne menjaju se Miličina fotografija, slike sa natpisom, žbun i cveće. */
-  var SLIKE_KARTICA = ["cvetovi", "plavo-cvece", "cvetovi-u-plavom", "breskva-i-magla", "sljiva-i-plavo", "sumrak-na-moru", "svetla-u-sumrak", "mesecna", "biblioteka"].map(function (x) { return "slike/" + x + ".jpg"; });
-  var RED_SLIKA = (function () { var l = SLIKE_KARTICA.slice(), r = seme("slike" + Date.now()); for (var i = l.length - 1; i > 0; i--) { var j = Math.floor(r() * (i + 1)), t = l[i]; l[i] = l[j]; l[j] = t; } return l; })();
-
-
+  // Ruže iza rečenica koje se otvaraju posle modula.
+  var SLIKE_KARTICA = ["12", "05", "03", "09", "16", "19", "13", "01"].map(function (x) { return "slike/more/" + x + ".jpg"; });
+  var RED_SLIKA = SLIKE_KARTICA;
 
   function seme(str) { var h = 2166136261; for (var i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return function () { h ^= h << 13; h ^= h >>> 17; h ^= h << 5; return ((h >>> 0) % 10000) / 10000; }; }
   function mnozina(n, a, b, c) { var d = n % 10, s = n % 100; return d === 1 && s !== 11 ? a : d >= 2 && d <= 4 && (s < 12 || s > 14) ? b : c; }
 
-  // Prave fotografije cvetova (slike/cvece/cvet-01.webp ... ), isečene, sa senkom. Svaki kljuc uvek daje isti cvet.
-  var FOTO_CVECE = 15;
-  // Prirodna veličina svake vrste (1 = krupan cvet): ljiljan, hibiskus, hortenzija, anemona, kosmos,
-  // božur, kukurek, cvet trešnje, hibiskus, dren, orhideja, perunika, dalija, ranunkula, tulipan; zatim 8 ruža.
-  var VELICINA_CVETA = [1.0, 1.0, 1.05, 0.62, 0.58, 1.08, 0.6, 0.42, 0.98, 0.68, 0.72, 0.85, 0.92, 0.58, 0.6];
-  function cvet(kljuc) {
-    var r = seme(kljuc), n = 1 + Math.floor(r() * (FOTO_CVECE + 8)), src, v;
-    if (n > FOTO_CVECE) { src = "slike/zbun/ruza-0" + (n - FOTO_CVECE) + ".webp"; v = 0.8; }
-    else { src = "slike/cvece/cvet-" + (n < 10 ? "0" : "") + n + ".webp"; v = VELICINA_CVETA[n - 1]; }
-    v *= 0.92 + r() * 0.16;
-    return '<img src="' + src + '" alt="" loading="lazy" decoding="async" style="transform:rotate(' + (r() * 70 - 35).toFixed(0) + "deg) scale(" + v.toFixed(2) + ')">';
+  /* ---------- NOVI DIZAJN (decembar 2026): ruže, muzika, slike ----------
+     Ruže: svaki video, snimak, modul i tekst ima svoju ružu koja se otvara prema napretku.
+     Stanje (0 do 1) čuva se u licno.podaci.ruze. Ništa ne vene i ništa se ne gubi. */
+  var MILICA = "slike/ruze/milica.jpg", TROUGAO = '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+  var IDI_NA_VEZBU = false, RUZE = {}, RUZE_SNIMLJENO = 0;
+  function rs(n) { return "slike/more/" + n + ".jpg"; }
+  var STARE_SLIKE = { cvetovi: "01", more: "13", relaksacija: "05", mesecna: "03", biblioteka: "17", "cvetovi-u-plavom": "20", "sumrak-na-moru": "16", "plavo-cvece": "18", "svetla-u-sumrak": "05", "breskva-i-magla": "02", "sljiva-i-plavo": "14", "kartica-novac": "05", "kartica-vidljivost": "09", "kartica-povratak": "13" };
+  // Stare slike platforme postaju ruže; slike koje je Milica sama otpremila ostaju.
+  function novaSlika(src, id) {
+    var m = String(src || "").match(/^slike\/([a-z-]+)\.jpg$/); if (src && (!m || !STARE_SLIKE[m[1]])) return src;
+    id = String(id || "");
+    var n = /^koren/.test(id) ? "01" : /^povratak/.test(id) ? "13" : id === "mesecna-soba" ? "03" : /-san(-|$)/.test(id) ? "16" : /tel(o|om)/.test(id) ? "18" : /nov(ac|c)/.test(id) ? "05" : /vidljiv/.test(id) ? "09" : m ? STARE_SLIKE[m[1]] : "17";
+    return rs(n);
   }
-
-  /* RUŽIN ŽBUN preko celog Prostora. Jedna ilustracija je podeljena na delove (stabla, listovi, ruže, koren).
-     Svako slušanje do kraja razvije nešto: granu, listove, cvet ili koren. Redosled je za svakog polaznika
-     drugačiji (zavisi od njegovog mejla), ali je za njega uvek isti, pa mu se žbun ne menja preko noći. */
-  var ZBUN_META = {"R":29,"N":246,"g":[0,0.87,0.8,0.924,0.898,0.719,0.823,0.677,0.776,0.711,0.551,0.652,0.537,0.657,0.406,0.48,0.249,0.345,0.214,0.203,0.033,0.2,0.088,0.194,0.17,0.124,0.101,0.072,0.014,0.02,0.956,0.914,0.961,0.967,0.959,0.983,0.981,0.901,0.978,0.98,0.934,0.951,0.941,0.935,0.937,0.958,0.925,0.948,0.914,0.887,0.881,0.88,0.894,0.958,0.864,0.845,0.876,0.913,0.938,0.876,0.893,0.863,0.893,0.952,0.873,0.865,0.849,0.845,0.854,0.838,0.933,0.854,0.844,0.82,0.861,0.897,0.845,0.832,0.832,0.849,0.835,0.826,0.903,0.814,0.78,0.799,0.811,0.874,0.803,0.796,0.802,0.74,0.789,0.75,0.74,0.769,0.744,0.735,0.723,0.717,0.716,0.732,0.698,0.669,0.698,0.693,0.698,0.695,0.681,0.657,0.696,0.683,0.656,0.666,0.687,0.647,0.654,0.664,0.649,0.658,0.662,0.665,0.642,0.635,0.645,0.646,0.643,0.628,0.623,0.637,0.639,0.653,0.599,0.62,0.609,0.584,0.625,0.591,0.587,0.55,0.559,0.56,0.535,0.564,0.545,0.565,0.51,0.53,0.536,0.493,0.54,0.499,0.461,0.459,0.499,0.466,0.424,0.437,0.45,0.393,0.424,0.419,0.403,0.428,0.352,0.351,0.384,0.355,0.344,0.339,0.36,0.369,0.37,0.309,0.347,0.322,0.337,0.332,0.312,0.326,0.31,0.317,0.309,0.292,0.26,0.267,0.252,0.301,0.244,0.269,0.245,0.208,0.241,0.254,0.203,0.205,0.243,0.267,0.238,0.223,0.226,0.224,0.226,0.182,0.176,0.193,0.222,0.212,0.207,0.145,0.193,0.174,0.156,0.134,0.156,0.118,0.084,0.143,0.12,0.094,0.124,0.087,0.154,0.077,0.071,0.083,0.108,0.11,0.063,0.067,0.133,0.116,0.111,0.104,0.073,0.055,0.049,0.061,0.058,0.079,0.039,0.065,0.099,0.086,0.079,0.096,0.11,0,0,0,0,0,0,0,0,0]};
-  var ZBUN_SLIKE = null;
-  function ucitajZbun() {
-    if (ZBUN_SLIKE) return ZBUN_SLIKE;
-    function slika(src) { return new Promise(function (ok, ne) { var i = new Image(); i.onload = function () { ok(i); }; i.onerror = ne; i.src = src; }); }
-    ZBUN_SLIKE = Promise.all([slika("slike/zbun/zbun-pun.webp"), slika("slike/zbun/zbun-zid.webp"), slika("slike/zbun/zbun-mapa.png")]).then(function (r) {
-      var W = r[0].naturalWidth, H = r[0].naturalHeight, c = document.createElement("canvas"); c.width = W; c.height = H;
-      var x = c.getContext("2d", { willReadFrequently: true });
-      function px(im) { x.clearRect(0, 0, W, H); x.drawImage(im, 0, 0, W, H); return x.getImageData(0, 0, W, H).data; }
-      return { W: W, H: H, pun: px(r[0]), zid: px(r[1]), mapa: px(r[2]) };
+  var POLOZAJ = {};
+  function pozadina(src) { return "background-image:url('" + esc(src) + "');background-position:50% 50%"; }
+  // Ime "Kutak" više ne postoji: pristup je Prostor. Važi i za tekstove sačuvane ranije u Uređivanju.
+  function bezKutka(t) {
+    return String(t == null ? "" : t).replace(/Kutak za čitanje/g, "Tekstovi").replace(/6 meseci pristupa Prostoru/g, "6 meseci pristupa Prostoru").replace(/6 meseci Kutka/g, "6 meseci pristupa Prostoru")
+      .replace(/članov(e|i|a|ima) Kutka/g, "članov$1 Prostora").replace(/Kutak/g, "Prostor").replace(/Kutka/g, "Prostora").replace(/Kutkom/g, "Prostorom").replace(/Kutku/g, "Prostoru");
+  }
+  function osvezi(o) {
+    if (typeof o === "string") return /^(https?:|fajl:|slike\/|#)/.test(o) ? o : bezKutka(o);
+    if (Array.isArray(o)) return o.map(osvezi);
+    if (o && typeof o === "object") { var n = {}; Object.keys(o).forEach(function (k) { n[k] = osvezi(o[k]); }); return n; }
+    return o;
+  }
+  function osveziSadrzaj(s) {
+    s = osvezi(s);
+    (s.programi || []).forEach(function (p) { p.slika = novaSlika(p.slika, p.id); p.naslovnaTekst = false; if (p.id === "mesecna-soba" && p.naziv === "Prostor") p.naziv = "Pristup Prostoru"; });
+    (s.biblioteka || []).forEach(function (b) { b.slika = novaSlika(b.slika, b.id); });
+    return s;
+  }
+  function osveziPodesavanja(p) {
+    p = osvezi(p || {});
+    Object.keys(p.ponuda || {}).forEach(function (id) { var o = p.ponuda[id]; if (o && o.slika) o.slika = novaSlika(o.slika, id); if (o && id === "mesecna-soba" && o.naziv === "Prostor") o.naziv = "Pristup Prostoru"; });
+    return p;
+  }
+  var RUZE_KOREN = ["02", "04", "11", "05", "16", "15", "10", "06", "12"], RUZE_RED = ["02", "10", "18", "14", "04", "05", "15", "09", "11", "06", "17", "08", "20", "19", "07"];
+  function ruzaSlika(kljuc) {
+    var d = kljuc.split("/"), p = program(d[0]), i = p ? p.moduli.findIndex(function (m) { return m.id === d[1]; }) : -1;
+    if (d[0] === "koren" && i >= 0) return rs(RUZE_KOREN[i % 9]);
+    if (i >= 0) return rs(RUZE_RED[i % RUZE_RED.length]);
+    return rs(RUZE_RED[Math.floor(seme(kljuc)() * RUZE_RED.length)]);
+  }
+  function slikaTeksta(t) { return t.slika ? novaSlika(t.slika, "tekst") : ruzaSlika("tekst/" + t.id); }
+  function ruzaBroj(kljuc) {
+    var d = kljuc.split("/"), p = program(d[0]), i = p ? p.moduli.findIndex(function (m) { return m.id === d[1]; }) : -1, R = [6, 1, 7, 8, 4, 3];
+    if (p && clanstvo(p)) return R[(i + p.moduli.length * 5 - p.moduli.length + 1) % 6 === 0 ? 0 : Math.abs(i) % 6];
+    return i >= 0 ? R[i % 6] : R[Math.floor(seme("r" + kljuc)() * 6)];
+  }
+  /* slike/ruze/ruza-N.webp je mreža 4 x 4: šesnaest stanja iste ruže, od magle do pune ruže. */
+  function korakRuze(x) { return Math.max(0, Math.min(15, Math.round((x || 0) * 15))); }
+  function kadar(n, k) { return "background-image:url(slike/ruze/ruza-" + n + ".webp);background-position:" + (k % 4 / 3 * 100) + "% " + (Math.floor(k / 4) / 3 * 100) + "%"; }
+  function ruza(n, x, stil, id) {
+    var k = korakRuze(x);
+    return '<span class="ruza"' + (id ? ' id="' + id + '"' : "") + ' data-n="' + n + '" data-k="' + k + '"' + (stil ? ' style="' + stil + '"' : "") + ' role="img" aria-label="Ruža, otvorena ' + Math.round((x || 0) * 100) + ' odsto"><b class="on" style="' + kadar(n, k) + '"></b></span>';
+  }
+  function otvoriRuzu(el, x) {
+    var k = korakRuze(x); if (!el || +el.dataset.k === k) return;
+    // Veliki skok se prelazi polako, korak po korak.
+    if (k - +el.dataset.k > 2) { clearTimeout(el._t); (function dalje() { var s = +el.dataset.k; if (s >= k || !el.isConnected) return; otvoriRuzu(el, (s + 1) / 15); el._t = setTimeout(dalje, 140); })(); return; }
+    el.dataset.k = k; el.setAttribute("aria-label", "Ruža, otvorena " + Math.round(k / 15 * 100) + " odsto");
+    var b = document.createElement("b"); b.style.cssText = kadar(el.dataset.n, k); el.appendChild(b); void b.offsetWidth; b.classList.add("on");
+    setTimeout(function () { while (el.children.length > 1 && el.firstChild !== b) el.removeChild(el.firstChild); }, 900);
+  }
+  // Adresa strane (modul/koren/03, biblioteka/x, citanje/x) → ključ ruže (koren/03, bib/x, tekst/x)
+  function kljucRuze(put) { return String(put).replace(/^modul\//, "").replace(/^biblioteka\//, "bib/").replace(/^citanje\//, "tekst/"); }
+  function sveRuze() { var o = Object.assign({}, LICNO.ruze || {}); Object.keys(RUZE).forEach(function (k) { if (RUZE[k] > (o[k] || 0)) o[k] = Math.round(RUZE[k] * 100) / 100; }); return o; }
+  function ruzaStanje(k) { return Math.max(RUZE[k] || 0, (LICNO.ruze || {})[k] || 0, (LICNO.basta || []).some(function (b) { return kljucRuze(b.k) === k; }) ? 1 : 0); }
+  function stanjeRuze(k, napredak) { var x = napredak && napredak[k]; return x && x.gotovo ? 1 : Math.max(ruzaStanje(k), x && x.pozicija ? 0.25 : 0); }
+  function sacuvajRuze() {
+    var o = sveRuze(); if (JSON.stringify(o) === JSON.stringify(LICNO.ruze || {})) return;
+    RUZE_SNIMLJENO = Date.now(); baza.sacuvajLicno({ ruze: o }).catch(function (e) { console.error("ruze", e); });
+  }
+  function ruzaNapredak(k, x) {
+    x = Math.min(1, x); if (x > (RUZE[k] || 0)) RUZE[k] = x;
+    otvoriRuzu(document.getElementById("ruza-ovde"), ruzaStanje(k));
+    if (Date.now() - RUZE_SNIMLJENO > 30000) sacuvajRuze();
+  }
+  function porukaRuze() {
+    var t = document.getElementById("cvet-poruka"); if (t) t.remove();
+    t = document.createElement("a"); t.id = "cvet-poruka"; t.className = "cvet-poruka"; t.href = "#/dnevnik";
+    t.innerHTML = ruza(6, 1) + "<span>Tvoja ruža se otvorila.<em>Pogledaj</em></span>";
+    document.body.appendChild(t);
+    setTimeout(function () { if (t.parentNode) t.classList.add("odlazi"); }, 7000);
+    setTimeout(function () { if (t.parentNode) t.remove(); }, 8000);
+  }
+  function listaRuza(pristup, napredak) {
+    var l = [];
+    S.programi.filter(function (p) { return pristup.indexOf(p.id) >= 0; }).sort(function (a, b) { return clanstvo(b) - clanstvo(a); }).forEach(function (p) {
+      redosled(p).forEach(function (m) { if (m.skriven || (!clanstvo(p) && zakljucan(p, m))) return; var k = p.id + "/" + m.id; l.push({ k: k, n: ruzaBroj(k), x: stanjeRuze(k, napredak), naziv: m.naziv, link: "#/modul/" + k }); });
     });
-    ZBUN_SLIKE.catch(function () { ZBUN_SLIKE = null; });
-    return ZBUN_SLIKE;
+    S.biblioteka.forEach(function (b) { if (pristup.indexOf(b.program) < 0) return; var k = "bib/" + b.id; l.push({ k: k, n: ruzaBroj(k), x: ruzaStanje(k), naziv: b.naziv, link: "#/biblioteka/" + b.id }); });
+    Object.keys(sveRuze()).filter(function (k) { return /^tekst\//.test(k); }).forEach(function (k) { l.push({ k: k, n: ruzaBroj(k), x: ruzaStanje(k), naziv: "Tekst koji čitaš", link: "#/citanje/" + k.slice(6) }); });
+    return l;
   }
-  var PORUKA_RASTA = { grana: "Tvom žbunu je izrasla nova grana.", list: "Na tvom žbunu su izrasli novi listovi.", cvet: "Na tvom žbunu je procvetala ruža.", koren: "Koren tvog žbuna je porastao." };
-  function stanjeZbuna(n) {
-    var M = ZBUN_META, r = seme("zbun:" + ((korisnik && (korisnik.email || korisnik.id)) || "gost")), f = 0.06, rf = 0.08, vid = new Uint8Array(256), poslednji = null;
-    function kand(od, doo, prag) { var l = []; for (var e = od; e <= doo; e++) if (!vid[e] && M.g[e] < prag) l.push(e); return l; }
-    for (var k = 0; k < n; k++) {
-      var p = r(), tip = p < 0.3 ? "grana" : p < 0.62 ? "list" : p < 0.84 ? "cvet" : "koren", redom = [tip, "grana", "list", "koren", "cvet"], uradjeno = null;
-      for (var q = 0; q < redom.length && !uradjeno; q++) {
-        var t = redom[q];
-        if (t === "grana" && f < 1) { f = Math.min(1, f + 0.07); uradjeno = t; }
-        else if (t === "koren" && rf < 1) { rf = Math.min(1, rf + 0.1); uradjeno = t; }
-        else if (t === "list") { var l = kand(M.R + 1, M.N, f); if (l.length) { var koliko = 3 + Math.floor(r() * 4); while (koliko-- && l.length) vid[l.splice(Math.floor(r() * l.length), 1)[0]] = 1; uradjeno = t; } }
-        else if (t === "cvet") { var c = kand(1, M.R, f - 0.04); if (c.length) { vid[c[Math.floor(r() * c.length)]] = 1; uradjeno = t; } }
-      }
-      poslednji = uradjeno;
+  /* Bašta: svako slušanje, završen modul i pročitan tekst je jedna nova ruža. Ruže se gomilaju i guraju jedna preko druge. */
+  function slusanja() {
+    var l = (LICNO.basta || []).map(function (b) { return kljucRuze(b.k); }), r = sveRuze();
+    Object.keys(r).forEach(function (k) { if (r[k] >= 1 && l.indexOf(k) < 0) l.push(k); });
+    return l;
+  }
+  var BOJE = [6, 1, 7, 8, 4, 3];
+  // Široka bašta: ruže se razliju preko cele strane, ispod kartica, i guraju se jedna preko druge.
+  function bastaRaspored(l, maks, visina) {
+    var p = l.slice(-maks).reverse(), M = p.length, k = innerWidth >= 960 ? 0.62 : 1, w = Math.max(0.3, Math.min(0.55, 1.6 / Math.sqrt(M + 2))) * k, H = Math.max(1.45 * k, M * w * w / 4.2);
+    // Kad je strana duža od bašte, bašta se rasteže do dna, a ruže rastu da i dalje budu zbijene.
+    if (visina && visina > H) { w = Math.min(0.55 * k, Math.max(w, Math.sqrt(4.2 * visina / M))); H = visina; }
+    return { H: H, ruze: p.map(function (k, i) {
+      var r = seme(k + "/" + (M - 1 - i)), x = ((i * 0.6180339 + r() * 0.3) % 1) * 1.16 - 0.08, y = (i + 0.5) / M * (H - w * 0.4) / H + (r() - 0.5) * 0.06 / H, s = w * (0.7 + r() * 0.6);
+      return '<i' + (i === 0 ? ' class="nova"' : "") + ' style="z-index:' + (M - i) + ";left:" + ((x - s / 2) * 100).toFixed(1) + "%;top:" + ((y - s / 2 / H) * 100).toFixed(1) + "%;width:" + (s * 100).toFixed(1) + "%;transform:rotate(" + Math.round((r() - 0.5) * 80) + "deg);" + kadar(BOJE[Math.floor(r() * 6)], 15) + '"></i>';
+    }).join("") };
+  }
+  function bastaSiroka(l, maks) {
+    var r = bastaRaspored(l, maks);
+    return '<div class="basta-sloj"><span class="basta-mera" style="aspect-ratio:1/' + r.H.toFixed(3) + '"></span><div class="basta-polje siroka" role="img" aria-label="Tvoja bašta: ' + l.length + " " + mnozina(l.length, "ruža", "ruže", "ruža") + '">' + r.ruze + '</div><div class="basta-sadrzaj">';
+  }
+  function bastaRastegni(l) {
+    var s = app.querySelector(".basta-sloj"); if (!s || !s.offsetWidth) return;
+    s.querySelector(".basta-polje").innerHTML = bastaRaspored(l, 400, s.offsetHeight / s.offsetWidth).ruze;
+  }
+  function bastaHtml(l, maks, klasa) {
+    var p = l.slice(-maks), M = p.length, vel = Math.max(14, Math.min(58, 250 / Math.sqrt(M + 2)));
+    return '<div class="basta-polje ' + (klasa || "") + (M > 6 ? " gusta" : "") + '" role="img" aria-label="Tvoja bašta: ' + l.length + " " + mnozina(l.length, "ruža", "ruže", "ruža") + '">' + p.map(function (k, i) {
+      // Ruže rastu iz sredine ka ivicama, kao žbun koji se širi.
+      var r = seme(k + "/" + i), ug = i * 2.39996 + r() * 0.5, rd = 0.44 * Math.sqrt((i + 0.5) / M) * (0.9 + r() * 0.2), x = 0.5 + rd * Math.cos(ug), y = 0.5 + rd * Math.sin(ug), w = vel * (0.6 + r() * 0.85);
+      if (M < 4) { x = [0.5, 0.25, 0.75][i]; y = [0.45, 0.6, 0.6][i]; }
+      return '<i' + (i === M - 1 ? ' class="nova"' : "") + ' style="left:' + (x * 100 - w / 2).toFixed(1) + "%;top:" + (y * 100 - w / 2).toFixed(1) + "%;width:" + w.toFixed(1) + "%;transform:rotate(" + Math.round((r() - 0.5) * 80) + "deg);" + kadar(BOJE[Math.floor(r() * 6)], 15) + '"></i>';
+    }).join("") + "</div>";
+  }
+  function brojOtvorenih(l) { var n = l.filter(function (x) { return x.x >= 1; }).length; return n ? "Otvorenih: " + n + " od " + l.length : "Prva se otvara uz prvi video"; }
+  function pratiCitanje(k) {
+    var kraj = document.getElementById("kraj-teksta"), pocetak = window.scrollY;
+    function s() {
+      if (!kraj.isConnected) { window.removeEventListener("scroll", s); return; }
+      if (Math.abs(window.scrollY - pocetak) < 30) return;
+      ruzaNapredak(k, (window.scrollY + window.innerHeight) / (kraj.getBoundingClientRect().top + window.scrollY + kraj.offsetHeight));
+      if (ruzaStanje(k) >= 1) { sacuvajRuze(); posadi("citanje/" + k.slice(6)); window.removeEventListener("scroll", s); }
     }
-    return { f: f, rf: rf, vid: vid, poslednji: poslednji };
+    window.addEventListener("scroll", s, { passive: true });
   }
-  function crtajZbunNa(platno, n) {
-    return ucitajZbun().then(function (Z) {
-      var st = stanjeZbuna(n);
-      if (platno.width !== Z.W) { platno.width = Z.W; platno.height = Z.H; }
-      var x = platno.getContext("2d"), out = x.createImageData(Z.W, Z.H), o = out.data, P = Z.pun, Zi = Z.zid, M = Z.mapa;
-      for (var i = 0; i < o.length; i += 4) {
-        var t = Math.round(M[i] / 40), d = M[i + 2] / 255, v;
-        if (t === 0) v = false; else if (t === 4) v = d < st.rf; else if (t === 1) v = d < st.f; else v = st.vid[M[i + 1]] === 1;
-        var s = v ? P : Zi; o[i] = s[i]; o[i + 1] = s[i + 1]; o[i + 2] = s[i + 2]; o[i + 3] = 255;
-      }
-      x.putImageData(out, 0, 0);
-      return st;
-    });
-  }
-  function cvetSVG(i, kljuc) { return cvet(kljuc + i, true); }
+  window.addEventListener("pagehide", function () { if (korisnik) sacuvajRuze(); });
+  window.addEventListener("hashchange", function () { if (korisnik) sacuvajRuze(); });
 
-  // Pozadina celog Prostora: žbun uz ivice, sredina ostaje mirna za tekst.
-  function crtajBastu() {
-    var sloj = document.getElementById("zbun-pozadina");
-    if (!korisnik) { if (sloj) sloj.remove(); return; }
-    if (!sloj) {
-      sloj = document.createElement("div"); sloj.id = "zbun-pozadina"; sloj.setAttribute("aria-hidden", "true");
-      sloj.innerHTML = '<canvas></canvas><div class="zbun-strana levo"></div><div class="zbun-strana desno"></div><div class="zbun-veo"></div>';
-      document.body.insertBefore(sloj, document.body.firstChild);
+  function naslovKraj(t) { var r = String(t || "").trim(), i = r.lastIndexOf(" "); return i < 0 ? esc(r) : esc(r.slice(0, i)) + " <em>" + esc(r.slice(i + 1)) + "</em>"; }
+  function naslovDva(t) { var r = String(t || "").trim().split(/\s+/); if (r.length < 2) return esc(r[0] || ""); var n = r[0].length > 7 || r.length < 4 ? 1 : Math.ceil(r.length / 2); return esc(r.slice(0, n).join(" ")) + "<br><em>" + esc(r.slice(n).join(" ")) + "</em>"; }
+  function minutaCitanja(t) { return Math.max(1, Math.round(String(t || "").split(/\s+/).length / 170)); }
+  function korakHtml(x) { return '<div class="korak"><span class="krug-dugme ' + x[3] + '">' + ikona(IKONA[x[0]]) + "</span><span><h3>" + x[1] + '</h3><span class="tiho">' + x[2] + "</span></span></div>"; }
+  function redTeksta(t) { return '<a class="red" href="#/citanje/' + esc(t.id) + '"><span style="flex:1"><span class="naziv">' + esc(bezKutka(t.naslov)) + '</span><span class="pod">' + (ruzaStanje("tekst/" + t.id) >= 1 ? "Pročitano" : esc(datumTekst(t.datum))) + "</span></span>" + STRELICA + "</a>"; }
+
+  /* Programi: sve na jednom mestu, uz svako odmah piše da li je otvoreno ili koliko košta. */
+  var PRIKAZ_PROGRAMA = "sve";
+  function ekranProgrami(pristup, napredak) {
+    var l = vidljivePonude().filter(function (o) { return o.id !== "mesecna-soba"; }).map(function (o) { return { id: o.id, naziv: o.naziv, slika: o.slika, opis: o.podnaslov || "", cena: o.cena || "", rate: o.cenaRate || "", prog: !!program(o.id), ima: pristup.indexOf(o.id) >= 0 }; });
+    // Ono što je kupljeno, a više nije u prodaji, i dalje stoji ovde.
+    S.programi.forEach(function (p) { if (!clanstvo(p) && pristup.indexOf(p.id) >= 0 && !l.some(function (x) { return x.id === p.id; })) l.push({ id: p.id, naziv: p.naziv, slika: p.slika, opis: p.kratko, prog: true, ima: true }); });
+    S.biblioteka.forEach(function (b) {
+      var isti = l.filter(function (x) { return x.id === b.program && !x.prog; })[0], moj = pristup.indexOf(b.program) >= 0;
+      if (isti) { isti.bib = isti.bib || b.id; return; }
+      if (moj || JE_UREDNIK) l.push({ id: b.id, bib: b.id, naziv: b.naziv, slika: b.slika, opis: b.opis || "", prog: false, ima: moj, urednik: !moj });
+    });
+    l.sort(function (a, b) { return (b.prog - a.prog) || (b.ima - a.ima); });
+    function crtaj() {
+      var f = PRIKAZ_PROGRAMA, v = l.filter(function (x) { return f === "sve" || (f === "moje" ? x.ima : x.prog); });
+      app.innerHTML = '<main class="ekran programi">' + demoTraka() + zaglavlje() + '<div class="okvir pozdrav"><h1>Programi i <em>relaksacije</em></h1><p class="tekst">Ovo se kupuje posebno, i ne treba ti mesečni pristup. Uz svako odmah vidiš da li ti je otvoreno ili koliko košta.</p>' +
+        '<div class="izbor-traka" role="group" aria-label="Prikaz">' + [["sve", "Sve"], ["moje", "Moje"], ["programi", "Programi"]].map(function (x) { return '<button data-prikaz="' + x[0] + '" aria-pressed="' + (x[0] === f) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
+        '<div class="okvir programi-lista">' + (v.length ? v.map(function (x) {
+          var otv = x.ima || x.urednik, kuda = otv ? (x.prog ? "#/program/" + x.id : "#/biblioteka/" + (x.bib || x.id)) : "#/ponuda/" + x.id;
+          return '<a class="kartica ' + (x.prog ? "prog-velika" : "prog-mala") + '" href="' + esc(kuda) + '"><span class="modul-slika" style="' + pozadina(x.slika) + '"></span><span class="prog-tekst"><h3>' + esc(x.naziv) + "</h3>" + (x.opis ? '<span class="tiho">' + esc(x.opis) + "</span>" : "") +
+            (x.ima ? '<span class="oznaka-ok">' + ikona(IKONA.kvaka, 15) + "Otvoreno</span>" : x.urednik ? '<span class="oznaka-cena">Vidiš kao urednik</span>' : x.cena ? '<span class="oznaka-cena">' + esc(x.cena) + (x.rate ? " ili " + esc(x.rate) : "") + "</span>" : '<span class="oznaka-cena">Uskoro</span>') + "</span></a>";
+        }).join("") : '<p class="tekst">Ovde će stajati ono što kupiš.</p>') + "</div>" + karticaPuta(pristup, napredak) + "</main>" + meni("prog");
+      app.querySelectorAll("[data-prikaz]").forEach(function (b) { b.addEventListener("click", function () { PRIKAZ_PROGRAMA = b.dataset.prikaz; crtaj(); }); });
     }
-    var b = LICNO.basta || [], vid = LICNO.bastaVidjeno || 0;
-    if (sloj.dataset.broj === String(b.length)) return;
-    var bilo = sloj.dataset.broj; sloj.dataset.broj = String(b.length);
-    var c = sloj.querySelector("canvas");
-    crtajZbunNa(c, b.length).then(function () {
-      if (window.matchMedia && window.matchMedia("(min-width:960px)").matches) {
-        var url = c.toDataURL("image/webp", 0.9);
-        sloj.querySelectorAll(".zbun-strana").forEach(function (d) { d.style.backgroundImage = "url(" + url + ")"; });
+    crtaj();
+  }
+
+  /* Muzika: talasi i tihi klavir, muzika.mp3 pored index.html (5 minuta, petlja bez šava).
+     Svira stalno dok je polaznik ne isključi noticom gore desno. Utiša se samo dok ide video ili relaksacija,
+     jer bi se preklapala sa glasom, i vrati se kad snimak stane ili kad se ode na drugu stranu.
+     Pušta se preko Web Audio, jer obična petlja u pregledaču ostavi kratku pauzu na kraju. */
+  var MUZIKA = { ima: false, radi: false, izbor: null, ctx: null, buf: null, izvor: null, glas: null, el: null, utisana: false };
+  try { MUZIKA.izbor = localStorage.getItem("soba_muzika"); } catch (_) {}
+  function muzikaProvera() {
+    return fetch("muzika.mp3", { method: "HEAD" }).then(function (r) { MUZIKA.ima = r.ok && !/html/.test(r.headers.get("content-type") || ""); }).catch(function () {});
+  }
+  function muzikaDugme() { document.querySelectorAll("[data-muzika]").forEach(function (b) { var on = MUZIKA.radi && !MUZIKA.utisana; b.innerHTML = ikona(IKONA[on || MUZIKA.utisana ? "nota" : "tiho"], 20); b.setAttribute("aria-label", (MUZIKA.radi ? "Isključi" : "Uključi") + " muziku"); }); }
+  function muzikaJacina(cilj, sek) {
+    if (MUZIKA.glas) { var t = MUZIKA.ctx.currentTime, g = MUZIKA.glas.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value, t); g.linearRampToValueAtTime(cilj, t + sek); }
+    else if (MUZIKA.el) { var el = MUZIKA.el; clearInterval(MUZIKA.t); MUZIKA.t = setInterval(function () { var v = el.volume + (cilj > el.volume ? 0.02 : -0.04); if ((cilj > el.volume) ? v >= cilj : v <= cilj) { el.volume = cilj; clearInterval(MUZIKA.t); if (!cilj) el.pause(); } else el.volume = Math.max(0, Math.min(1, v)); }, 120); }
+  }
+  function muzikaPokreni() {
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (MUZIKA.izvor || MUZIKA.el) return Promise.resolve();
+    if (!AC) { MUZIKA.el = new Audio("muzika.mp3"); MUZIKA.el.loop = true; MUZIKA.el.volume = 0; return MUZIKA.el.play(); }
+    MUZIKA.ctx = MUZIKA.ctx || new AC(); var ctx = MUZIKA.ctx;
+    var kreni = function (buf) { MUZIKA.buf = buf; var s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = buf; s.loop = true; g.gain.value = 0; s.connect(g); g.connect(ctx.destination); s.start(); MUZIKA.izvor = s; MUZIKA.glas = g; };
+    var gotov = ctx.state === "suspended" ? ctx.resume() : Promise.resolve();
+    if (MUZIKA.buf) return gotov.then(function () { kreni(MUZIKA.buf); });
+    return gotov.then(function () { return fetch("muzika.mp3"); }).then(function (r) { return r.arrayBuffer(); })
+      .then(function (a) { return new Promise(function (ok, ne) { ctx.decodeAudioData(a, ok, ne); }); }).then(kreni);
+  }
+  function muzikaKreni() {
+    if (!MUZIKA.ima) return;
+    if (MUZIKA.radi && !MUZIKA.utisana) return;
+    MUZIKA.radi = true; MUZIKA.utisana = false; muzikaDugme();
+    muzikaPokreni().then(function () { if (MUZIKA.ctx && MUZIKA.ctx.state === "suspended") MUZIKA.ctx.resume(); if (MUZIKA.el && MUZIKA.el.paused) MUZIKA.el.play(); if (MUZIKA.radi && !MUZIKA.utisana) muzikaJacina(0.45, 4); }).catch(function () { MUZIKA.radi = false; muzikaDugme(); });
+  }
+  // Utišaj (video ili relaksacija), a ne gasi: posle se sama vraća.
+  function muzikaStani() { if (!MUZIKA.radi || MUZIKA.utisana) return; MUZIKA.utisana = true; muzikaJacina(0, 1.5); muzikaDugme(); }
+  function muzikaVrati() { if (MUZIKA.izbor === "da" && MUZIKA.radi && MUZIKA.utisana) { MUZIKA.utisana = false; muzikaJacina(0.45, 4); muzikaDugme(); } }
+  function muzikaUgasi() { MUZIKA.radi = false; MUZIKA.utisana = false; muzikaJacina(0, 1.2); muzikaDugme(); }
+  function muzikaIzbor(v) { MUZIKA.izbor = v; try { localStorage.setItem("soba_muzika", v); } catch (_) {} }
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("[data-muzika]");
+    if (b) { if (MUZIKA.radi && !MUZIKA.utisana) { muzikaIzbor("ne"); muzikaUgasi(); } else { muzikaIzbor("da"); MUZIKA.utisana = false; MUZIKA.radi = false; muzikaKreni(); } }
+  });
+  // Pregledač dozvoljava zvuk tek posle prvog dodira.
+  document.addEventListener("pointerdown", function prvi() { document.removeEventListener("pointerdown", prvi); if (korisnik && MUZIKA.izbor === "da") muzikaKreni(); });
+  // Klik u video (YouTube, Drive) oduzima fokus stranici: muzika se tada utiša.
+  window.addEventListener("blur", function () { setTimeout(function () { if (document.activeElement && document.activeElement.tagName === "IFRAME") muzikaStani(); }, 0); });
+  // Kad polaznik ode sa videa ili relaksacije, muzika se vraća.
+  window.addEventListener("hashchange", function () { if (!/^#\/(modul|biblioteka)\//.test(location.hash)) muzikaVrati(); });
+  document.addEventListener("visibilitychange", function () { if (!MUZIKA.ctx) return; if (document.hidden) MUZIKA.ctx.suspend(); else if (MUZIKA.radi) MUZIKA.ctx.resume(); });
+  function ekranMuzika(dalje) {
+    app.innerHTML = '<main class="korak-ekran muzika-ekran"><span class="logo">Upoznaj Sebe</span>' + '<div class="more-slika muz-more" style="background-image:url(slike/more/03.jpg)"></div>' + '<div class="okvir"><h1>Dobro ' + pozdrav() + (prvoIme() ? ",<br><em>" + esc(prvoIme()) + "</em>" : "") + '</h1><p class="tekst">Kako želiš da uđeš?</p><button class="dugme nota" id="muz-da">Uz tihu muziku</button><button class="dugme obrub" id="muz-ne">U tišini</button><p class="tiho">Utiša se kad pustiš video i vrati se posle. Gasiš je noticom gore desno.</p></div></main>';
+    document.getElementById("muz-da").addEventListener("click", function () { muzikaIzbor("da"); muzikaKreni(); dalje(); });
+    document.getElementById("muz-ne").addEventListener("click", function () { muzikaIzbor("ne"); dalje(); });
+  }
+
+
+  /* ---------- Talasi koji se kreću (relaksacije i pauza pre modula) ----------
+     Obala odozgo: pesak, voda i pena. Talas dolazi i odlazi jednom u deset sekundi, kao spor dah.
+     TALASI_RITAM: 1 dok snimak ide, 0.3 kad stane. */
+  var TALASI_RITAM = 0.6, TALASI_SLIKE = null;
+  function talasiSlike() {
+    if (TALASI_SLIKE) return TALASI_SLIKE;
+    var u = function (s) { var m = new Image(); m.src = "slike/more/" + s; return m; };
+    return (TALASI_SLIKE = { pesak: u("pesak.jpg"), voda: u("voda.jpg"), pena: u("pena.png") });
+  }
+  function talasi(platno, ciklus) {
+    if (!platno) return;
+    var S = talasiSlike(), g = platno.getContext("2d"), sekunde = 0, prosli = 0, ritam = TALASI_RITAM;
+    var miran = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    ciklus = ciklus || 10;
+    function velicina() { var r = platno.getBoundingClientRect(), k = Math.min(2, window.devicePixelRatio || 1); platno.width = Math.max(10, Math.round(r.width * k)); platno.height = Math.max(10, Math.round(r.height * k)); }
+    velicina(); window.addEventListener("resize", velicina);
+    function obala(t, x, W, H) { return H * 0.44 + H * 0.105 * Math.sin(t) + H * 0.033 * Math.sin(x / W * 4.8 + t * 0.3) + H * 0.016 * Math.sin(x / W * 13.6 - t * 0.5); }
+    function crtaj(s) {
+      var W = platno.width, H = platno.height, t = s * 2 * Math.PI / ciklus, i, x, ys = [], tr = [], korak = Math.max(4, W / 130);
+      if (!S.pesak.complete || !S.voda.complete || !S.pena.complete) return;
+      g.drawImage(S.pesak, 0, 0, W, H);
+      for (x = 0; x <= W + korak; x += korak) { ys.push(obala(t, x, W, H)); tr.push(Math.min(obala(t, x, W, H), obala(t - 0.9, x, W, H))); }
+      // mokar pesak, gde je talas maločas bio
+      g.save(); g.beginPath(); g.moveTo(0, H); tr.forEach(function (y, i) { g.lineTo(i * korak, y - H * 0.016); }); g.lineTo(W, H); g.closePath(); g.fillStyle = "rgba(170,140,118,.18)"; g.fill(); g.restore();
+      // voda
+      g.save(); g.beginPath(); g.moveTo(0, H); ys.forEach(function (y, i) { g.lineTo(i * korak, y); }); g.lineTo(W, H); g.closePath(); g.clip();
+      var dy = Math.min.apply(null, ys);
+      g.drawImage(S.voda, (s * W * 0.005) % (W * 0.05) - W * 0.05, dy - H * 0.14, W * 1.05, H);
+      var pl = g.createLinearGradient(0, dy, 0, dy + H * 0.2); pl.addColorStop(0, "rgba(234,223,210,.55)"); pl.addColorStop(1, "rgba(234,223,210,0)"); g.fillStyle = pl; g.fillRect(0, dy, W, H * 0.2);
+      for (i = 0; i < 2; i++) { g.globalAlpha = i ? 0.3 : 0.95; g.drawImage(S.pena, (s * W * 0.009 * (i + 1)) % (W * 0.25) - W * 0.25 + i * W * 0.11, dy - H * 0.012 + i * H * 0.058 + H * 0.021 * Math.sin(t - 1 - i), W * 1.25, H * 0.7); }
+      g.globalAlpha = 1; g.restore();
+      // ivica pene
+      for (var L = 0; L < 3; L++) {
+        g.beginPath(); ys.forEach(function (y, i) { var yy = y + L * H * 0.005 + H * 0.003 * Math.sin(i * 0.9 + s * 1.5); if (i) g.lineTo(i * korak, yy); else g.moveTo(0, yy); });
+        g.strokeStyle = "rgba(255,253,249," + (0.85 - L * 0.27) + ")"; g.lineWidth = (6 - L * 1.6) * W / 780; g.stroke();
       }
-      if (bilo != null) { c.classList.remove("raste"); void c.offsetWidth; c.classList.add("raste"); } }).catch(function (e) { console.error("zbun", e); });
-    if (b.length > vid) setTimeout(function () { baza.sacuvajLicno({ bastaVidjeno: b.length }).catch(function () {}); }, 4000);
+      var sv = g.createLinearGradient(0, 0, 0, H); sv.addColorStop(0, "rgba(253,228,208,.35)"); sv.addColorStop(0.5, "rgba(253,228,208,0)"); g.fillStyle = sv; g.fillRect(0, 0, W, H);
+    }
+    function petlja(vreme) {
+      if (!platno.isConnected) { window.removeEventListener("resize", velicina); return; }
+      var dt = prosli ? Math.min(0.1, (vreme - prosli) / 1000) : 0; prosli = vreme;
+      ritam += (TALASI_RITAM - ritam) * Math.min(1, dt * 0.8); // ritam se menja polako, bez trzaja
+      sekunde += dt * ritam; crtaj(sekunde);
+      if (!miran) requestAnimationFrame(petlja);
+    }
+    S.pesak.onload = S.voda.onload = S.pena.onload = function () { crtaj(sekunde); };
+    requestAnimationFrame(petlja);
   }
-  function karticaBaste() {
-    var b = LICNO.basta || [];
-    return '<a class="kartica basta-mini" href="#/basta" aria-label="Tvoja bašta"><span class="basta-mini-slika"><canvas id="basta-mini-platno" aria-hidden="true"></canvas></span>' +
-      '<span class="basta-mini-tekst"><span class="nadnaslov">Tvoja bašta</span><span class="basta-broj">' +
-      (b.length ? "Tvoj ružin žbun" : "Čeka prvu klicu") + "</span>" +
-      '<span class="tiho">' + (b.length ? "Razvio se " + b.length + " " + mnozina(b.length, "put", "puta", "puta") + ". Raste svaki put kad nešto odslušaš do kraja." : "Kad prvi put odslušaš nešto do kraja, tvoj žbun nikne.") + "</span></span></a>";
-  }
+  function talasiIdu(da) { TALASI_RITAM = da ? 1 : 0.3; }
 
-
-  function ekranBasta(pristup, napredak) {
-    var b = LICNO.basta || [], vidjeno = LICNO.bastaVidjeno || 0, doz = sveDozvole(pristup, napredak);
-    var otv = doz.filter(function (d) { return d.otvorena; });
-    var h = '<main class="ekran basta">' + demoTraka() + zaglavlje() +
-      '<div class="okvir pozdrav"><div class="nadnaslov">Tvoja bašta</div><h1>' + (b.length ? "Tvoj <em>ružin žbun.</em>" : "Ovde će <em>rasti.</em>") + "</h1>" +
-      '<p class="tekst">Svaki put kad odslušaš relaksaciju ili odgledaš video do kraja, tvoj žbun se razvije: nekad izraste grana, nekad listovi, nekad procveta ruža, a nekad koren pusti dublje. Tvoj žbun raste samo tvojim redom i ne liči ni na jedan drugi. Ništa ne vene i ništa ne propada kad te nema.</p></div>' +
-      '<div class="zbun-velik"><canvas id="zbun-platno" role="img" aria-label="Tvoj ružin žbun"></canvas></div>' + 
-      sekcijaMojZbun() + '<section class="okvir dozvole"><div class="nadnaslov">Tvoje dozvole</div><h2>Rečenice koje si <em>trebao da čuješ.</em></h2>' +
-      '<p class="tekst">Svaka se otvara kad završiš modul. Možeš da je sačuvaš kao sliku za telefon.</p>' +
-      (doz.length ? '<div class="dozvole-mreza">' + doz.map(function (d, i) {
-        return d.otvorena ? '<button class="dozvola" data-dozvola="' + i + '" style="background-image:linear-gradient(rgba(40,24,44,.38),rgba(40,24,44,.62)),url(' + RED_SLIKA[i % RED_SLIKA.length] + ')"><span class="dozvola-tekst">„' + esc(d.tekst) + '”</span><span class="dozvola-gde">' + esc(d.gde) + "</span></button>"
-          : '<div class="dozvola zakljucana"><span class="dozvola-tekst">Otključava se</span><span class="dozvola-gde">' + esc(d.gde) + "</span></div>";
-      }).join("") + "</div>" : '<p class="tiho">Dozvole dolaze uz module iz tvojih programa.</p>') +
-      (otv.length ? '<p class="tiho" style="margin-top:14px">Otvoreno ' + otv.length + " od " + doz.length + ".</p>" : "") + "</section></main>" + meni("soba");
-    app.innerHTML = h;
-    app.querySelectorAll("[data-dozvola]").forEach(function (el) {
-      el.addEventListener("click", function () { var i = +el.dataset.dozvola; otvoriDozvolu(doz[i], RED_SLIKA[i % RED_SLIKA.length]); });
-    });
-    var zp = document.getElementById("zbun-platno"); if (zp) crtajZbunNa(zp, b.length).catch(function (e) { console.error(e); });
+  /* Rečenice i crteži žbuna žive u Dnevniku. */
+  function dnevnikLicno(pristup, napredak) {
+    var m = app.querySelector("main.dnevnik"); if (!m) return;
+    var doz = sveDozvole(pristup, napredak), otv = doz.filter(function (d) { return d.otvorena; }), prvaZak = doz.findIndex(function (d) { return !d.otvorena; });
+    var h = (doz.length ? '<section class="okvir dozvole"><h2>Rečenice koje je <em>trebalo da čuješ</em></h2>' +
+      '<p class="tekst">Svaka se otvara kad završiš modul. Možeš da je sačuvaš kao sliku za telefon.</p><div class="dozvole-mreza">' + doz.map(function (d, i) {
+        if (!d.otvorena && i !== prvaZak) return "";
+        return d.otvorena ? '<button class="dozvola" data-dozvola="' + i + '" style="background-image:linear-gradient(rgba(120,84,70,.30),rgba(120,84,70,.62)),url(' + RED_SLIKA[i % RED_SLIKA.length] + ')"><span class="dozvola-tekst">„' + esc(d.tekst) + '“</span><span class="dozvola-gde">' + esc(d.gde) + "</span></button>"
+          : '<div class="dozvola zakljucana"><span class="dozvola-tekst">Sledeća se otvara posle modula</span><span class="dozvola-gde">' + esc(d.gde) + "</span></div>";
+      }).join("") + "</div>" + (otv.length ? '<p class="tiho" style="margin-top:14px">Otvoreno ' + otv.length + " od " + doz.length + ".</p>" : "") + "</section>" : "") + sekcijaMojZbun();
+    m.insertAdjacentHTML("beforeend", h);
+    m.querySelectorAll("[data-dozvola]").forEach(function (el) { el.addEventListener("click", function () { var i = +el.dataset.dozvola; otvoriDozvolu(doz[i], RED_SLIKA[i % RED_SLIKA.length]); }); });
     popuniMojZbun();
   }
+  // Prozor sa rečenicom se zatvara kad se ode na drugu stranu ili pritisne Esc.
+  window.addEventListener("hashchange", function () { document.querySelectorAll(".dozvola-prozor").forEach(function (e) { e.remove(); }); });
+  document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.querySelectorAll(".dozvola-prozor").forEach(function (x) { x.remove(); }); });
+  function ekranBasta() { location.hash = "#/dnevnik"; }
   function otvoriDozvolu(d, slika) {
     var o = document.createElement("div"); o.className = "dozvola-prozor"; o.setAttribute("role", "dialog");
-    o.innerHTML = '<div class="dozvola-velika" style="background-image:linear-gradient(rgba(40,24,44,.35),rgba(40,24,44,.6)),url(' + (slika || "slike/plavo-cvece.jpg") + ')"><span class="nadnaslov" style="color:#E8DCC8">Dozvola</span><p>„' + esc(d.tekst) + '”</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
+    o.innerHTML = '<div class="dozvola-velika" style="background-image:linear-gradient(rgba(120,84,70,.3),rgba(120,84,70,.62)),url(' + (slika || "slike/more/01.jpg") + ')"><p>„' + esc(d.tekst) + '”</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
       '<button class="dugme" id="doz-sacuvaj">Sačuvaj kao sliku</button><button class="tihi-link" id="doz-zatvori" style="color:#fff">Zatvori</button>';
     document.body.appendChild(o);
     o.querySelector("#doz-zatvori").addEventListener("click", function () { o.remove(); });
@@ -1042,14 +1244,14 @@
     var W = 1080, H = 1920, c = document.createElement("canvas"); c.width = W; c.height = H;
     var x = c.getContext("2d"), img = new Image();
     return Promise.all([
-      document.fonts ? document.fonts.load('italic 300 84px "Cormorant Garamond"').catch(function () {}) : null,
-      new Promise(function (ok) { img.onload = ok; img.onerror = ok; img.src = slika || "slike/plavo-cvece.jpg"; })
+      document.fonts ? document.fonts.load('italic 400 96px "Instrument Serif"').catch(function () {}) : null,
+      new Promise(function (ok) { img.onload = ok; img.onerror = ok; img.src = slika || "slike/more/01.jpg"; })
     ]).then(function () {
-      x.fillStyle = "#3D2440"; x.fillRect(0, 0, W, H);
+      x.fillStyle = "#CAA290"; x.fillRect(0, 0, W, H);
       if (img.naturalWidth) { var s = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * s, ih = img.naturalHeight * s; x.filter = "blur(2px) saturate(1.15)"; x.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih); x.filter = "none"; }
-      x.fillStyle = "rgba(30,18,34,.38)"; x.fillRect(0, 0, W, H);
+      x.fillStyle = "rgba(120,84,70,.48)"; x.fillRect(0, 0, W, H);
       x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
-      var vel = 84; x.font = "italic 300 " + vel + 'px "Cormorant Garamond", Georgia, serif';
+      var vel = 96; x.font = "italic 400 " + vel + 'px "Instrument Serif", Georgia, serif';
       var reci = ("„" + tekst + "”").split(" "), redovi = [], red = "";
       reci.forEach(function (r) { var t = red ? red + " " + r : r; if (x.measureText(t).width > 860 && red) { redovi.push(red); red = r; } else red = t; });
       redovi.push(red);
@@ -1063,71 +1265,60 @@
   }
 
   function ekranSoba(pristup, napredak) {
-    var dalje = poslednji(napredak, pristup);
-    var moji = S.programi.filter(function (p) { return pristup.indexOf(p.id) >= 0; });
-    var ostali = S.programi.filter(function (p) { return pristup.indexOf(p.id) < 0; });
-    var nemaBib = S.biblioteka.filter(function (b) { return pristup.indexOf(b.program) < 0 && !program(b.program); });
-    var h = '<main class="ekran soba">' + demoTraka() + zaglavlje('<button class="malo-dugme" id="odjava">Odjava</button>') +
-      '<div class="okvir pozdrav">' +
-      '<div class="nadnaslov">' + DANI[new Date().getDay()] + "</div>" +
-      (prvoIme() ? "<h1>Dobro " + pozdrav() + ", <em>" + esc(prvoIme()) + ".</em></h1>" : "<h1>Dobro <em>" + pozdrav() + ".</em></h1>") +
-      '<p class="tekst">' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenica) || "Ne moraš danas sve. Dovoljan je jedan deo.") + "</p>" +
+    var dalje = poslednji(napredak, pristup), clan = program("mesecna-soba"), imaClan = clan && pristup.indexOf(clan.id) >= 0;
+    var meseci = imaClan ? redosled(clan).filter(function (m) { return !m.skriven; }) : [], ovaj = meseci[0];
+    // Program na kome je stao (mesec Prostora ima svoju veliku karticu gore).
+    var prog = dalje && !clanstvo(dalje.p) ? dalje : null;
+    if (!prog) { var pp = S.programi.filter(function (p) { return !clanstvo(p) && pristup.indexOf(p.id) >= 0 && p.moduli.length; })[0]; if (pp) { var nx = {}; // program koji je otvoren, a još nije počet ili je stariji od meseca u Prostoru
+         Object.keys(napredak).forEach(function (k) { if (napredak[k].program === pp.id) nx[k] = napredak[k]; }); prog = poslednji(nx, [pp.id]); } }
+    if (prog && !prog.m) prog = null;
+    var mojaBib = S.biblioteka.filter(function (b) { return pristup.indexOf(b.program) >= 0 && !program(b.program); });
+    var kl = ovaj ? clan.id + "/" + ovaj.id : prog ? prog.p.id + "/" + prog.m.id : mojaBib[0] ? "bib/" + mojaBib[0].id : null;
+    var rx = kl ? Math.max(0.2, stanjeRuze(kl, napredak)) : 0.4;
+    var h = '<main class="ekran soba">' + demoTraka() + zaglavlje() +
+      '<div class="okvir pozdrav pocetni">' +
+      '<p class="pozdrav-mali">Dobro ' + pozdrav() + (prvoIme() ? ", " + esc(prvoIme()) : "") + "</p>" +
+      "<h1>" + (ovaj ? "Ovog meseca<br><em>u Prostoru</em>" : "Drago mi je<br><em>što si tu</em>") + "</h1>" +
+      (PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenica ? '<p class="tekst">' + esc(PODESAVANJA.naslovna.recenica) + "</p>" : "") +
       (PODESAVANJA.naslovna && PODESAVANJA.naslovna.poruka ? '<div class="poruka-meseca">' + esc(PODESAVANJA.naslovna.poruka) + "</div>" : "") +
       '</div><div class="soba-mreza"><div class="soba-levo"><div id="poruka-milice"></div>' + karticaDobrodoslice();
-    if (dalje) {
-      var gotovoDeo = dalje.m && dalje.poz ? '<p class="tiho">Stao si na ' + vreme(dalje.poz) + "</p>" : "";
-      if (!clanstvo(dalje.p) && dalje.p.moduli.length) {
-        var gotovih = dalje.p.moduli.filter(function (m) { var x = napredak[dalje.p.id + "/" + m.id]; return x && x.gotovo; }).length;
-        gotovoDeo += '<div class="napredak-traka" aria-label="Prošao si ' + gotovih + " od " + dalje.p.moduli.length + ' modula"><div style="width:' + Math.round(gotovih / dalje.p.moduli.length * 100) + '%"></div></div><p class="tiho">' + esc(dalje.p.naziv) + " · " + gotovih + " od " + dalje.p.moduli.length + " modula</p>";
-      }
-      h += '<section class="kartica nastavi" aria-label="Nastavi gde si stao">' + naslovna(dalje.p, 190, 34, "velika") +
-        '<div style="padding:24px;display:flex;flex-direction:column;gap:12px">' +
-        '<div class="nadnaslov">' + (dalje.novo ? "Kreni odavde" : "Nastavi gde si stao") + "</div>" +
-        "<h2>" + esc(oznaka(dalje.p, dalje.m)) + " · <em>" + esc(dalje.m.naziv) + "</em></h2>" + gotovoDeo +
-        '<a class="dugme" style="margin-top:8px" href="#/modul/' + dalje.p.id + "/" + dalje.m.id + '">' + (dalje.novo ? "Počni" : "Nastavi") + "</a></div></section>";
+    if (ovaj) {
+      var gl = napredak[clan.id + "/" + ovaj.id] || {};
+      h += '<a class="mesec-kartica" href="#/modul/' + clan.id + "/" + ovaj.id + '" style="background-image:linear-gradient(to bottom,rgba(176,134,114,0) 22%,rgba(172,130,111,.4) 48%,rgba(158,114,95,.88) 100%),url(' + esc(clan.slika) + ')">' +
+        '<span class="mesec-vrh"><span class="oznaka-bela">' + (gl.gotovo ? "Pogledano" : gl.pozicija ? "Nastavi od " + vreme(gl.pozicija) : esc(ovaj.mesec || "Ovog meseca") + (ovaj.trajanje ? " · " + esc(ovaj.trajanje) : "")) + '</span><span class="pusti">' + TROUGAO + "</span></span>" +
+        "<h2>" + naslovDva(ovaj.naziv) + "</h2></a>" +
+        '<div class="okvir tri">' + [["#/citanje", "tekst", "Tekst", "bre"], ["#/modul/" + clan.id + "/" + ovaj.id, "vezba", "Vežba", ""], ["#/dnevnik", "dnevnik", "Dnevnik", "bre"]].map(function (x) {
+          return '<a class="kartica" href="' + x[0] + '"' + (x[1] === "vezba" ? ' data-vezba="1"' : "") + '><span class="krug-dugme ' + x[3] + '">' + ikona(IKONA[x[1]]) + "</span>" + x[2] + "</a>";
+        }).join("") + "</div>";
     }
-    h += karticaBaste() + karticaPuta(pristup, napredak);
+    if (prog) {
+      var svi = prog.p.moduli.length, got = prog.p.moduli.filter(function (m) { var x = napredak[prog.p.id + "/" + m.id]; return x && x.gotovo; }).length;
+      h += '<a class="kartica program-red" href="#/modul/' + prog.p.id + "/" + prog.m.id + '" aria-label="Nastavi gde si stao"><span class="program-red-gore"><img src="' + esc(prog.p.slika) + '" alt=""><span><span class="nadnaslov">' + (got >= svi ? "Prošao si ceo program" : prog.novo || (!got && !prog.poz) ? "Tvoj program" : "Nastavi gde si stao") + "</span><h3>" + esc(prog.p.naziv) + '</h3><span class="tiho">' +
+        esc(oznaka(prog.p, prog.m)) + " · " + esc(prog.m.naziv) + (prog.poz ? " · " + vreme(prog.poz) : "") + '</span></span></span><span class="napredak-traka" role="img" aria-label="Prošao si ' + got + " od " + svi + ' modula"><span style="width:' + Math.max(3, Math.round(got / svi * 100)) + '%"></span></span></a>';
+    }
+    if (mojaBib.length) h += '<section class="okvir prostorije" aria-label="Tvoji snimci"><h2>Tvoji <em>snimci</em></h2>' + mojaBib.map(function (b) {
+      return '<a class="kartica snimak-red" href="#/biblioteka/' + esc(b.id) + '"><img src="' + esc(b.slika) + '" alt=""><span><h3>' + esc(b.naziv) + '</h3><span class="tiho">' + esc(b.opis || "Snimak") + '</span></span><span class="pusti mali">' + TROUGAO + "</span></a>";
+    }).join("") + "</section>";
+    if (!ovaj && !prog && !mojaBib.length) h += '<div class="okvir"><div class="poruka">Na ovom mejlu još nema ničeg otvorenog. Ako si kupio sa drugim mejlom, odjavi se i uđi sa njim. Ako ne uspeš, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + '</a>.</div><a class="dugme strela" style="margin-top:16px" href="#/ponuda">Pogledaj šta postoji</a></div>';
+    if (imaClan) h += '<section class="okvir" aria-label="Za čitanje"><h2>Za čitanje</h2><div id="soba-tekstovi"><p class="tiho" style="padding-top:12px">Učitavam...</p></div></section>';
     h += '<div id="secanje"></div></div><div class="soba-desno">' + karticaStanja() + karticaTeme();
-    // Samostalno kupljeni snimci (npr. Relaksacija) žive u Biblioteci, ali ih kupac vidi i ovde.
-    var mojaBib = S.biblioteka.filter(function (b) { return pristup.indexOf(b.program) >= 0 && !program(b.program); });
-    if (moji.length || mojaBib.length) {
-      h += '<section class="okvir prostorije" aria-label="Tvoje prostorije"><div class="nadnaslov">Tvoje prostorije</div>' +
-        mojaBib.map(function (b) {
-          return '<a class="prostorija" href="#/biblioteka/' + esc(b.id) + '"><img src="' + b.slika + '" alt=""><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ime">' +
-            esc(b.naziv) + '</span><span class="tiho">' + esc(b.opis || "Snimak") + ' · u Biblioteci</span></span>' + STRELICA + "</a>";
-        }).join("") +
-        moji.map(function (p) {
-          var g = p.moduli.filter(function (m) { var x = napredak[p.id + "/" + m.id]; return x && x.gotovo; }).length;
-          return '<a class="prostorija" href="#/program/' + p.id + '"><img src="' + p.slika + '" alt=""><span style="flex:1;display:flex;flex-direction:column;gap:4px"><span class="ime">' +
-            esc(p.naziv) + '</span><span class="tiho">' + esc(p.kratko) + (g ? " · prošao si " + g : "") + "</span></span>" + STRELICA + "</a>";
-        }).join("") + "</section>";
-    } else {
-      h += '<div class="okvir prostorije"><div class="poruka">Na ovom mejlu još nema otvorenih programa. Ako si kupio program sa drugim mejlom, odjavi se i uđi sa njim. Ako ne uspeš, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a>.</div></div>";
+    var vidljivo = vidljivePonude().map(function (o) { return o.id; }), licni = personalniPredlozi(pristup);
+    if (licni.length) h += karticePredloga(licni);
+    else {
+      var pr = vidljivePonude().filter(function (o) { return pristup.indexOf(o.id) < 0; })[0];
+      if (pr && vidljivo.length) h += karticePredloga([{ o: pr }]);
     }
-    var vidljivo = vidljivePonude().map(function (o) { return o.id; });
-    var predlozi = ostali.map(function (p) { return { id: p.id, naziv: p.naziv, slika: p.slika, link: "#/ponuda/" + p.id }; })
-      .concat(nemaBib.map(function (b) { return { id: b.program, naziv: b.naziv, slika: b.slika, link: "#/ponuda/" + b.program }; }))
-      .filter(function (x) { return vidljivo.indexOf(x.id) >= 0; });
-    var licni = personalniPredlozi(pristup);
-    if (licni.length) h += karticePredloga(licni) + '<a class="malo-dugme" href="#/ponuda" style="align-self:flex-start">Svi programi →</a>';
-    else if (predlozi.length) {
-      var pr = predlozi[0];
-      h += '<a class="malo-dugme" href="#/ponuda" style="align-self:flex-start">Svi programi →</a>';
-      h += '<a class="predlog" href="' + esc(pr.link || "https://upoznajsebe.com/") + '"' + (pr.link ? "" : ' target="_blank" rel="noopener"') + '>' +
-        '<img src="' + pr.slika + '" alt="" style="width:56px;height:56px;object-fit:cover;flex:none"><span><span class="nadnaslov" style="font-size:10px">Još iz Upoznaj Sebe</span>' +
-        '<span style="display:block;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink)">' + esc(pr.naziv) + "</span></span></a>";
-    }
+    h += '<a class="podvuceno okvir-levo" href="#/programi">Svi programi i relaksacije</a>';
     var kInfo = PRISTUP_INFO["mesecna-soba"] || {}, kOff = ponudaZa("mesecna-soba") || {};
     var kDana = kInfo.istice ? Math.ceil((new Date(kInfo.istice) - new Date()) / 864e5) : null;
     var imaProgram = S.programi.some(function (p) { return !clanstvo(p) && pristup.indexOf(p.id) >= 0; });
-    if ((kDana != null && kDana <= 21 && pristup.indexOf("mesecna-soba") >= 0) || (imaProgram && pristup.indexOf("mesecna-soba") < 0)) {
-      var istekao = pristup.indexOf("mesecna-soba") < 0;
-      h += '<section class="promocija" aria-label="Kutak"><img src="slike/mesecna.jpg" alt=""><div class="promocija-tekst"><div class="nadnaslov">Kutak</div>' +
-        "<h3>" + (istekao ? "Tvoj Kutak je zatvoren." : "Tvoj Kutak ističe za " + kDana + (kDana === 1 ? " dan." : " dana.")) + "</h3>" +
-        '<p class="tekst">' + (istekao ? "Novi video i tekstovi i dalje stižu svakog meseca. Možeš da se vratiš kad god poželiš." : "Ako želiš da ti i dalje svakog meseca stiže novi video i tekstovi, nastavi bez prekida.") + "</p>" +
-        (kOff.kupi ? '<a class="dugme obrub" href="' + esc(kOff.kupi) + '">Nastavi za ' + esc(kOff.cena || "19 € mesečno") + "</a>" : '<a class="dugme obrub" href="#/ponuda/mesecna-soba">Pogledaj Kutak</a>') + "</div></section>";
+    if ((kDana != null && kDana <= 21 && imaClan) || (imaProgram && !imaClan)) {
+      h += '<section class="kartica promocija" aria-label="Pristup Prostoru"><div class="promocija-tekst"><div class="nadnaslov">Pristup Prostoru</div>' +
+        "<h3>" + (!imaClan ? "Mesečni video i tekstovi su ti zatvoreni." : "Tvoj pristup ističe za " + kDana + (kDana === 1 ? " dan." : " dana.")) + "</h3>" +
+        '<p class="tekst">' + (!imaClan ? "Novi video i tekstovi i dalje stižu svakog meseca. Ono što si kupio ostaje tvoje i bez toga." : "Ako želiš da ti i dalje svakog meseca stiže novi video i tekstovi, nastavi bez prekida. Ono što si kupio ostaje tvoje.") + "</p>" +
+        (kOff.kupi ? '<a class="dugme obrub" href="' + esc(kOff.kupi) + '">Nastavi za ' + esc(kOff.cena || "9,99 € mesečno") + "</a>" : '<a class="dugme obrub" href="#/ponuda/mesecna-soba">Pogledaj pristup</a>') + "</div></section>";
     }
-    h += '<div id="promocije"></div></div></div></main>' + meni("soba");
+    h += '<div id="promocije"></div></div></div><button class="tihi-link" id="odjava" style="margin-top:34px">Odjavi se</button></main>' + meni("soba");
     app.innerHTML = h;
     baza.promocije().then(function (lista) {
       var d = danas();
@@ -1135,16 +1326,20 @@
       var el = document.getElementById("promocije"); if (!el || !moje.length) return;
       el.innerHTML = moje.slice(0, 2).map(kartaPromocije).join("");
     }).catch(function () {});
+    if (imaClan) baza.tekstovi("kutak").then(function (l) {
+      var el = document.getElementById("soba-tekstovi"); if (!el) return;
+      el.innerHTML = l.length ? l.slice(0, 3).map(redTeksta).join("") : '<p class="tekst" style="padding-top:12px">Prvi tekstovi stižu uskoro.</p>';
+    }).catch(function () { var el = document.getElementById("soba-tekstovi"); if (el) el.innerHTML = '<p class="tiho" style="padding-top:12px">Tekstovi trenutno nisu dostupni.</p>'; });
     poveziStanje();
     popuniPorukuMilice();
-    var bm = document.getElementById("basta-mini-platno"); if (bm) crtajZbunNa(bm, (LICNO.basta || []).length).catch(function (e) { console.error(e); });
+    var vz = app.querySelector("[data-vezba]"); if (vz) vz.addEventListener("click", function () { IDI_NA_VEZBU = true; });
     app.querySelectorAll("[data-tema]").forEach(function (b) {
       b.addEventListener("click", function () { baza.sacuvajLicno({ tema: b.dataset.tema }).catch(function (e) { console.error(e); }); ekranSoba(pristup, napredak); });
     });
     var dok = document.getElementById("dobrodoslica-ok");
     if (dok) dok.addEventListener("click", function () { baza.sacuvajLicno({ dobrodoslica: danas() }).catch(function (e) { console.error(e); }); var d = document.getElementById("dobrodoslica"); if (d) d.remove(); });
     baza.dnevnik().then(function (st) { var el = document.getElementById("secanje"); if (el) el.innerHTML = karticaSecanja(staraStranica(st)); }).catch(function () {});
-    document.getElementById("odjava").addEventListener("click", function () { baza.odjava().then(prikazi); });
+    document.getElementById("odjava").addEventListener("click", function () { muzikaUgasi(); baza.odjava().then(prikazi); });
   }
 
   function kartaPromocije(x) {
@@ -1167,121 +1362,87 @@
   function ekranKutak(p, pristup, napredak) {
     var meseci = redosled(p).filter(function (m) { return !m.skriven; });
     var nacrti = JE_UREDNIK ? redosled(p).filter(function (m) { return m.skriven; }) : [];
-    var ovaj = meseci[0], raniji = meseci.slice(1);
-    var h = '<main class="ekran program kutak">' + demoTraka() + '<div class="program-vrh" style="position:relative">' + naslovna(p, 240, 42, "zaglavna") +
-      '<a href="#/" class="malo-dugme" style="position:absolute;top:16px;left:16px;background:rgba(250,248,244,.92);color:var(--pl);padding:0 16px">← Prostor</a></div>' +
-      '<div class="okvir pozdrav"><div class="nadnaslov">Kutak</div><h1>' + (p.naslovKutka ? esc(p.naslovKutka) : "Svakog meseca, <em>malo bliže sebi.</em>") + "</h1>" +
-      '<p class="tekst">' + esc(p.uvodKutka || "Jedan video, tekstovi i vežba. Ideš svojim tempom, a ako jednog meseca nemaš vremena, sve te čeka kad se vratiš.") + "</p></div>";
-    h += '<div class="dve-kolone"><div class="glavno">';
-    if (ovaj) {
-      var gledao = napredak[p.id + "/" + ovaj.id] && napredak[p.id + "/" + ovaj.id].gotovo;
-      h += '<a class="kutak-mesec okvir" href="#/modul/' + p.id + "/" + ovaj.id + '">' +
-        '<div class="kutak-mesec-slika"><img src="' + esc(p.slika) + '" alt=""><span class="kutak-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="#3D2440" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span></div>' +
-        '<div class="kutak-mesec-tekst"><span class="nadnaslov">' + esc(ovaj.mesec || "Ovog meseca") + (ovaj.trajanje ? " · " + esc(ovaj.trajanje) : "") + (ovaj.skriven ? " · nacrt, vidiš samo ti" : "") + "</span>" +
-        '<span class="ime">' + esc(ovaj.naziv) + "</span>" + (ovaj.podnaslov ? '<span class="tekst" style="font-size:15px">' + esc(ovaj.podnaslov) + "</span>" : "") +
-        '<span class="malo-dugme" style="align-self:flex-start">' + (gledao ? "Pogledaj ponovo" : "Pogledaj video") + " →</span></div></a>";
-      if (ovaj.pismo) h += '<section class="pismo okvir" aria-label="Tekst meseca"><div class="glava"><img src="slike/milica.jpg" alt="Milica Bilbija"><span><span class="nadnaslov" style="font-size:10px">' + esc(ovaj.mesec || "Ovog meseca") + '</span>' +
-        '<span style="display:block;font-family:var(--serif);font-size:19px;color:var(--ink)">Pismo od Milice</span></span></div>' +
-        '<p class="tekst">' + esc(skrati(ovaj.pismo, 320)) + '</p><a class="malo-dugme" href="#/modul/' + p.id + "/" + ovaj.id + '">Pročitaj ceo tekst →</a></section>';
-      if (ovaj.zadatak) h += '<section class="okvir blok kutak-vezba" aria-label="Vežba meseca"><div class="nadnaslov">Vežba ovog meseca</div><p class="tekst">' + esc(skrati(ovaj.zadatak, 260)) + "</p>" +
-        '<div style="display:flex;gap:10px;flex-wrap:wrap"><a class="dugme obrub" href="#/dnevnik">Otvori Moj dnevnik</a><a class="malo-dugme" href="#/modul/' + p.id + "/" + ovaj.id + '" style="align-self:center">Cela vežba →</a></div></section>';
-    } else {
-      h += '<div class="okvir"><p class="tekst">Prvi mesec stiže uskoro.</p></div>';
+    function kartica(m, i) {
+      var g = napredak[p.id + "/" + m.id];
+      return '<a class="modul-k' + (i ? "" : " veliki") + '" href="#/modul/' + p.id + "/" + m.id + '"><span class="modul-slika" style="' + pozadina(i ? ruzaSlika(p.id + "/" + m.id) : p.slika) + '"><span class="pusti mali">' + TROUGAO + '</span></span><span class="nadnaslov">' +
+        (m.skriven ? "Nacrt, vidiš samo ti" : g && g.gotovo ? "Pogledano" : esc(m.mesec || "Ovog meseca") + (m.trajanje ? " · " + esc(m.trajanje) : "")) + "</span><h3>" + esc(m.naziv || "Bez naslova") + "</h3></a>";
     }
-    h += '<section class="okvir blok" aria-label="Kutak za čitanje"><div class="nadnaslov">Kutak za čitanje</div><div id="kutak-tekstovi"><p class="tiho" style="padding-top:12px">Učitavam...</p></div></section>';
-    if (nacrti.length) h += '<section class="okvir blok" aria-label="Nacrti"><div class="nadnaslov">Nacrti · vidiš samo ti</div><div style="padding-top:8px">' + nacrti.map(function (m) {
-        return '<a class="red" href="#/modul/' + p.id + "/" + m.id + '"><span class="broj">' + esc((m.mesec || "").split(" ")[0].slice(0, 3)) + '</span><span style="flex:1"><span class="naziv">' + esc(m.naziv || "Bez naslova") + '</span><span class="pod">Članovi ga vide kad skineš kvačicu Nacrt</span></span>' + STRELICA + "</a>";
-      }).join("") + "</div></section>";
-    if (raniji.length) h += '<section class="okvir blok" aria-label="Raniji meseci"><div class="nadnaslov">Raniji meseci</div><div style="padding-top:8px">' + raniji.map(function (m) {
-        return '<a class="red" href="#/modul/' + p.id + "/" + m.id + '"><span class="broj">' + esc((m.mesec || "").split(" ")[0].slice(0, 3)) + '</span><span style="flex:1"><span class="naziv">' + esc(m.naziv) + "</span>" +
-          (m.podnaslov ? '<span class="pod">' + esc(m.podnaslov) + "</span>" : "") + "</span>" + STRELICA + "</a>";
-      }).join("") + "</div></section>";
-    h += '</div><aside class="strana">' +
-      '<section class="okvir blok kutak-kako" aria-label="Kako da koristiš Kutak"><div class="nadnaslov">Kako da koristiš Kutak</div><ol>' +
-      "<li><strong>Prve nedelje</strong> pogledaj video, kad imaš vremena samo za sebe.</li>" +
-      "<li><strong>Posle toga</strong> čitaj tekstove, jedan po jedan.</li>" +
-      "<li><strong>Ceo mesec</strong> radi vežbu i piši u Moj dnevnik.</li></ol></section>";
-    var k = ponudaZa("koren");
-    if (k && !k.skrivena && pristup.indexOf("koren") < 0) h += '<a class="predlog" href="#/ponuda/koren"><img src="' + esc(k.slika) + '" alt="" style="width:56px;height:56px;object-fit:cover;flex:none"><span><span class="nadnaslov" style="font-size:10px">Kad poželiš dublje</span>' +
-      '<span style="display:block;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink)">' + esc(k.naziv) + "</span></span></a>";
-    h += "</aside></div></main>" + meni("soba");
-    app.innerHTML = h;
-    baza.tekstovi("kutak").then(function (l) {
-      var el = document.getElementById("kutak-tekstovi"); if (!el) return;
-      el.innerHTML = l.length ? l.slice(0, 3).map(function (t) {
-        return '<a class="red" href="#/citanje/' + esc(t.id) + '"><span style="flex:1"><span class="naziv" style="font-size:21px">' + esc(t.naslov) + '</span><span class="pod">' + esc(t.sazetak || datumTekst(t.datum)) + "</span></span>" + STRELICA + "</a>";
-      }).join("") + (l.length > 3 ? '<a class="malo-dugme" href="#/citanje" style="margin-top:12px;display:inline-block">Svi tekstovi →</a>' : "")
-        : '<p class="tekst" style="padding-top:12px">Prvi tekstovi stižu uskoro.</p>';
-    }).catch(function () { var el = document.getElementById("kutak-tekstovi"); if (el) el.innerHTML = '<p class="tiho" style="padding-top:12px">Tekstovi trenutno nisu dostupni.</p>'; });
+    app.innerHTML = '<main class="ekran program kutak">' + demoTraka() + zaglavlje('<a class="krug-dugme belo" href="#/" aria-label="Nazad">' + ikona(IKONA.nazad, 20) + "</a>") +
+      '<div class="okvir pozdrav"><h1>' + (p.naslovKutka ? esc(p.naslovKutka) : "Svakog meseca, <em>malo bliže sebi</em>") + "</h1>" +
+      '<p class="tekst">' + esc(p.uvodKutka || "Jedan video, tekstovi i vežba. Ideš svojim tempom, a ako jednog meseca nemaš vremena, sve te čeka kad se vratiš.") + "</p></div>" +
+      '<div class="okvir moduli-mreza">' + (meseci.length ? meseci.map(kartica).join("") : '<p class="tekst">Prvi mesec stiže uskoro.</p>') + nacrti.map(function (m) { return kartica(m, 1); }).join("") + "</div>" +
+      '<div class="okvir" style="margin-top:34px"><a class="podvuceno" href="#/citanje">Tekstovi za čitanje</a></div></main>' + meni("soba");
   }
 
   function ekranProgram(p, pristup, napredak) {
     if (pristup.indexOf(p.id) < 0) return ekranZatvoreno(p);
     if (clanstvo(p)) return ekranKutak(p, pristup, napredak);
-    var tren = poslednji(napredak, pristup);
-    var h = '<main class="ekran program">' + demoTraka() + '<div class="program-vrh" style="position:relative">' + naslovna(p, 260, 42, "zaglavna") +
-      '<a href="#/" class="malo-dugme" style="position:absolute;top:16px;left:16px;background:rgba(250,248,244,.92);color:var(--pl);padding:0 16px">← Prostor</a></div>';
-    var citat = "";
-    if (p.citat) citat = '<div class="okvir citat">' +
-      '<p style="font-family:var(--serif);font-style:italic;font-weight:300;font-size:25px;line-height:1.4;color:var(--ink)">„' + esc(p.citat) + '”</p><span class="tiho" style="letter-spacing:.24em;text-transform:uppercase;font-size:10.5px">Milica Bilbija</span></div>';
-    else citat = '<div class="okvir citat"><h1>' + esc(p.naziv) + "</h1></div>";
-    var uvod = "";
-    if (p.uvod || link(p.uvodPdf)) uvod = '<section class="pismo okvir" aria-label="Pismo od Milice"><div class="glava"><img src="slike/milica.jpg" alt="Milica Bilbija"><span><span class="nadnaslov" style="font-size:10px">Pre početka</span>' +
-      '<span style="display:block;font-family:var(--serif);font-size:19px;color:var(--ink)">Pismo od Milice</span></span></div>' +
+    var nx = {}; Object.keys(napredak).forEach(function (k) { if (napredak[k].program === p.id) nx[k] = napredak[k]; });
+    var tren = poslednji(nx, [p.id]), n = p.moduli.length, otv = otvoreno(p);
+    var got = p.moduli.filter(function (m) { var x = napredak[p.id + "/" + m.id]; return x && x.gotovo; }).length;
+    var h = '<main class="ekran program">' + demoTraka() + '<div class="vrh-slika" style="' + pozadina(p.slika) + '"><a class="krug-dugme belo" href="#/programi" aria-label="Nazad">' + ikona(IKONA.nazad, 20) + "</a></div>" +
+      '<section class="kartica preko-slike"><h1>' + naslovKraj(p.naziv) + '</h1><p class="tekst">' + (otv >= n ? "Otvoreno ti je svih " + n + " modula. Idi redom, svojim tempom." : "Otvoreno ti je " + otv + " od " + n + " modula. Ostali se otvaraju sa ratama.") + "</p>" +
+      '<span class="napredak-traka" role="img" aria-label="Prošao si ' + got + " od " + n + ' modula"><span style="width:' + Math.max(3, Math.round(got / Math.max(1, n) * 100)) + '%"></span></span>' +
+      (tren && tren.m ? '<a class="dugme strela" href="#/modul/' + p.id + "/" + tren.m.id + '">' + (got >= n ? "Pogledaj ponovo" : got || tren.poz ? "Nastavi modul " + (p.moduli.indexOf(tren.m) + 1) : "Počni prvi modul") + "</a>" : "") + "</section>";
+    if (p.uvod || link(p.uvodPdf)) h += '<section class="pismo kartica" aria-label="Pismo od Milice"><div class="glava"><img src="' + MILICA + '" alt="Milica Bilbija"><span><span class="nadnaslov">Pre početka</span><h3>Pismo od Milice</h3></span></div>' +
       (p.uvod ? '<p class="tekst">' + esc(p.uvod) + '</p><span class="potpis">Milica</span>' : "") +
       (link(p.uvodPdf) ? '<a class="dugme obrub" href="' + esc(link(p.uvodPdf)) + '" target="_blank" rel="noopener">Otvori pismo i uputstvo</a>' : "") + "</section>";
-    h += '<div class="dve-kolone"><div class="glavno">' + citat + uvod + karticaTesta(p, napredak) + '<section class="okvir blok" aria-label="Moduli"><div class="nadnaslov">' + (clanstvo(p) ? "Po mesecima" : "Moduli") + '</div><div style="padding-top:8px">' +
-      redosled(p).map(function (m) {
-        var st = statusModula(p, m, napredak, tren);
-        if (zakljucan(p, m)) {
-          return '<div class="red zakljucan"><span class="broj">' + esc(m.rim) + '</span><span style="flex:1"><span class="naziv">' + esc(m.naziv) + '</span><span class="status">' +
-            "Otvara se sa sledećom ratom" + "</span></span></div>";
-        }
-        return '<a class="red ' + st[0] + '" href="#/modul/' + p.id + "/" + m.id + '"><span class="broj">' + esc(clanstvo(p) ? (m.mesec || "").split(" ")[0].slice(0, 3) : m.rim) + '</span><span style="flex:1"><span class="naziv">' + esc(m.naziv) + "</span>" +
-          (m.podnaslov ? '<span class="pod">' + esc(m.podnaslov) + "</span>" : "") + (st[1] ? '<span class="status">' + st[1] + "</span>" : "") + (tvojModul(p, m) ? '<span class="tvoj">Tvoj modul</span>' : "") + "</span></a>";
-      }).join("") + "</div></section>";
+    h += karticaTesta(p, napredak) + '<section class="okvir blok" aria-label="Moduli"><h2>Moduli</h2><div class="moduli-mreza">' + p.moduli.map(function (m, i) {
+      var st = statusModula(p, m, napredak, tren), zak = zakljucan(p, m), tv = tvojModul(p, m);
+      var unutra = '<span class="modul-slika" style="' + pozadina(ruzaSlika(p.id + "/" + m.id)) + '"></span><span class="nadnaslov">' + (zak ? "Otvara se uz ratu" : st[1] || "Modul " + (i + 1)) + (tv ? ' <span class="tvoj">Tvoj modul</span>' : "") + "</span><h3>" + esc(m.naziv) + "</h3>";
+      return zak ? '<div class="modul-k zakljucan' + (i ? "" : " veliki") + '">' + unutra + "</div>" : '<a class="modul-k' + (i ? "" : " veliki") + '" href="#/modul/' + p.id + "/" + m.id + '">' + unutra + "</a>";
+    }).join("") + "</div></section>";
+    if (p.citat) h += '<p class="okvir velika-recenica"><em>' + esc(p.citat) + "</em></p>";
     var uz = (p.uzProgram || []).filter(function (u) { return link(u.link); });
-    h += '</div><aside class="strana">';
-    if (uz.length) h += '<section class="okvir blok" style="display:flex;flex-direction:column;gap:14px" aria-label="Uz program"><div class="nadnaslov">Uz program</div><div class="mreza3">' +
-      uz.map(function (u) { var l = link(u.link); var spolja = /^https?:/.test(l);
-        return '<a class="plocica" href="' + esc(l) + '"' + (spolja ? ' target="_blank" rel="noopener"' : "") + ">" + esc(u.naziv) + "<small>" + esc(u.opis) + "</small></a>"; }).join("") + "</div></section>";
-    h += "</aside></div></main>" + meni("soba");
-    app.innerHTML = h;
+    if (uz.length) h += '<section class="okvir blok" aria-label="Uz program"><h2>Uz program</h2>' + uz.map(function (u) {
+      var l = link(u.link), spolja = /^https?:/.test(l);
+      return '<a class="red" href="' + esc(l) + '"' + (spolja ? ' target="_blank" rel="noopener"' : "") + '><span style="flex:1"><span class="naziv">' + esc(u.naziv) + '</span><span class="pod">' + esc(u.opis) + "</span></span>" + STRELICA + "</a>";
+    }).join("") + "</section>";
+    app.innerHTML = h + "</main>" + meni("prog");
   }
 
   /* ---------- upitnik pri prvom ulasku ---------- */
   function ekranUpitnik(dalje) {
-    app.innerHTML = '<main class="ekran bez-menija">' + demoTraka() + zaglavlje() +
-      '<div class="okvir" style="max-width:620px;padding-top:40px;display:flex;flex-direction:column;gap:22px">' +
-      '<div class="nadnaslov">Dobro došao</div><h1>Pre nego što <em>uđeš.</em></h1>' +
-      '<p class="tekst">Pet kratkih pitanja, pre prvog ulaska. Odgovore čitam samo ja, i pomažu mi da Prostor i program pratim tako da odgovaraju baš tebi.</p>' +
-      '<form id="upitnik" class="forma-ured" style="display:flex;flex-direction:column;gap:18px">' +
-      polje("u-ime", "Kako da ti se obraćam?", "") +
-      polje("u-dovodi", "Šta te dovodi u Prostor?", "", "dugo") +
-      polje("u-promena", "Šta bi voleo da bude drugačije za tebe za nekoliko meseci?", "", "dugo") +
-      izbor("u-tema", "Šta ti je sada najvažnije?", iskustvo().teme.map(function (t) { return [t.id, t.naziv]; }), (iskustvo().teme[0] || {}).id) +
-      izbor("u-izvor", "Kako si čuo za mene?", [["instagram", "Instagram"], ["preporuka", "Preporuka"], ["sajt", "Sajt"], ["drugo", "Drugo"]], "instagram") +
-      '<button class="dugme" type="submit">Sačuvaj i uđi</button></form></div></main>';
-    function gotovo(odg) {
+    // Isti odgovori kao ranije (ime, dovodi, promena, tema, izvor), samo jedno pitanje po ekranu.
+    var P = [
+      { id: "ime", q: "Kako da ti se", e: "obraćam?", h: "Ime ili nadimak.", mesto: "Tvoje ime", t: "kratko" },
+      { id: "dovodi", q: "Šta te dovodi", e: "u Prostor?", h: "Napiši kako ti dođe.", t: "dugo" },
+      { id: "promena", q: "Šta bi voleo da bude", e: "drugačije?", h: "Zamisli sebe za nekoliko meseci.", t: "dugo" },
+      { id: "tema", q: "Šta ti je sada", e: "najvažnije?", h: "Izaberi jedno.", o: iskustvo().teme.map(function (t) { return [t.id, t.naziv]; }) },
+      { id: "izvor", q: "Kako si čuo", e: "za mene?", h: "Poslednje pitanje.", o: [["instagram", "Instagram"], ["preporuka", "Preporuka"], ["sajt", "Sajt"], ["drugo", "Drugo"]] }
+    ], odg = citaj("soba_upitnik_nacrt", {}), i = 0, salje = false;
+    function gotovo() {
+      IME = odg.ime;
+      baza.sacuvajLicno({ tema: odg.tema }).catch(function (er) { console.error(er); });
       baza.sacuvajUpitnik(odg).catch(function (e) {
         console.error("upitnik čuvanje", e);
         javi("Odgovori nisu sačuvani: " + ((e && (e.message || e.code)) || "greška"), true);
         return new Promise(function (r) { setTimeout(function () { r("greska"); }, 2500); });
       }).then(function (ishod) {
-        if (ishod !== "greska") { try { localStorage.setItem("soba_upitnik_" + korisnik.id, "1"); } catch (_) {} }
+        if (ishod !== "greska") { try { localStorage.setItem("soba_upitnik_" + korisnik.id, "1"); localStorage.removeItem("soba_upitnik_nacrt"); } catch (_) {} }
         dalje();
       });
     }
-    document.getElementById("upitnik").addEventListener("submit", function (e) {
-      e.preventDefault();
-      var odg = { ime: vr("u-ime"), dovodi: document.getElementById("u-dovodi").value.trim(), promena: document.getElementById("u-promena").value.trim(), izvor: vr("u-izvor"), tema: vr("u-tema") };
-      var prazno = [["u-ime", odg.ime], ["u-dovodi", odg.dovodi], ["u-promena", odg.promena]].filter(function (x) { return !x[1]; });
-      if (prazno.length) { javi("Molim te, odgovori na sva pitanja.", true); document.getElementById(prazno[0][0]).focus(); return; }
-      this.querySelector("button[type=submit]").disabled = true;
-      IME = odg.ime;
-      baza.sacuvajLicno({ tema: odg.tema }).catch(function (er) { console.error(er); });
-      gotovo(odg);
-    });
+    function crtaj() {
+      var q = P[i], v = odg[q.id] || "";
+      app.innerHTML = '<main class="korak-ekran">' + demoTraka() + '<div class="okvir korak-vrh">' + (i ? '<button class="krug-dugme belo" id="u-nazad" type="button" aria-label="Nazad">' + ikona(IKONA.nazad, 20) + "</button>" : '<span class="logo">Upoznaj Sebe</span>') + '<span class="tiho">' + (i + 1) + " od " + P.length + "</span></div>" +
+        '<div class="okvir"><span class="napredak-traka"><span style="width:' + (i + 1) / P.length * 100 + '%"></span></span></div>' + '<div class="more-slika korak-more" style="background-image:url(slike/more/' + ["02", "04", "10", "11", "14"][i] + '.jpg)"></div>' +
+        '<form class="okvir korak-forma" id="upitnik" novalidate><h1><label for="u-polje">' + q.q + "<br><em>" + q.e + '</em></label></h1><p class="tekst">' + q.h + " Odgovore čitam samo ja.</p>" +
+        (q.o ? '<div role="radiogroup" aria-label="' + q.q + " " + q.e + '">' + q.o.map(function (o) { return '<label class="kartica izbor-red"><input type="radio" name="u-izbor" value="' + esc(o[0]) + '"' + (v === o[0] ? " checked" : "") + "><span>" + esc(o[1]) + "</span></label>"; }).join("") + "</div>"
+          : '<div class="kartica korak-polje">' + (q.t === "kratko" ? '<input id="u-polje" type="text" autocomplete="given-name" maxlength="60" placeholder="' + q.mesto + '" value="' + esc(v) + '">' : '<textarea id="u-polje" rows="5" placeholder="Piši ovde">' + esc(v) + "</textarea>") + "</div>") +
+        '<button class="dugme strela" type="submit">' + (i < P.length - 1 ? "Dalje" : "Uđi") + '</button></form><p id="javi" class="javi" role="status"></p></main>';
+      window.scrollTo(0, 0);
+      function uzmi() { var el = document.getElementById("u-polje"), c = app.querySelector('input[name="u-izbor"]:checked'); odg[q.id] = el ? el.value.trim() : c ? c.value : odg[q.id] || ""; pisi("soba_upitnik_nacrt", odg); }
+      var nz = document.getElementById("u-nazad"); if (nz) nz.addEventListener("click", function () { uzmi(); i--; crtaj(); });
+      var f = document.getElementById("upitnik"); f.addEventListener("input", uzmi);
+      f.addEventListener("submit", function (e) {
+        e.preventDefault(); if (salje) return; uzmi();
+        if (!odg[q.id]) { javi("Odgovori pre nego što nastaviš.", true); var el = document.getElementById("u-polje"); if (el) el.focus(); return; }
+        if (i < P.length - 1) { i++; crtaj(); return; }
+        salje = true; f.querySelector("button[type=submit]").disabled = true; gotovo();
+      });
+    }
+    crtaj();
   }
   var UPITNIK_STANJE = null; // null → "provera" → "prikazan" → "gotovo"
   function trebaUpitnik() {
@@ -1328,7 +1489,7 @@
       "</fieldset>" +
       '<button class="dugme" id="zbun-pocni">' + (ponovo ? "Počni" : "Nastavi") + "</button>" +
       (mozeSutra ? '<button class="tihi-link" id="zbun-sutra">Uradiću ovo sutra</button><p class="tiho" style="text-align:center;margin-top:-12px">Ovo možeš da odložiš samo jednom.</p>' : "") +
-      (ponovo ? '<a class="tihi-link" href="#/basta">Ne sada</a>' : "") + "</div></main>";
+      (ponovo ? '<a class="tihi-link" href="#/dnevnik">Ne sada</a>' : "") + "</div></main>";
     window.scrollTo(0, 0);
     document.getElementById("zbun-pocni").addEventListener("click", function () {
       var izbor = (document.querySelector('input[name="zbun-deli"]:checked') || {}).value || "deli";
@@ -1464,11 +1625,11 @@
     baza.mojePoruke().then(function (l) {
       var p = (l || []).filter(function (x) { return !x.procitano; })[0];
       var h = "";
-      if (p) h += '<section class="kartica poruka-milice"><img src="slike/milica.jpg" alt=""><div><div class="nadnaslov">Milica ti piše</div>' +
+      if (p) h += '<section class="kartica poruka-milice"><img src="' + MILICA + '" alt=""><div><div class="nadnaslov">Milica ti piše</div>' +
         '<p class="posle-tekst" style="text-align:left">' + esc(p.tekst).replace(/\n/g, "<br>") + '</p><span class="potpis">Milica</span>' +
         '<button class="malo-dugme" id="poruka-procitana">Pročitao sam</button></div></section>';
       var z = LICNO.zbun, d = z && z.poslednji ? danaOd(z.poslednji) : null;
-      if (z && z.izbor !== "bez" && d != null && d >= ZBUN_PONOVO_DANA) h += '<a class="kartica predlog" href="#/zbun/novi"><img src="slike/zbun/ruza-04.webp" alt="" style="width:56px;height:56px;object-fit:contain;flex:none"><span><span class="nadnaslov" style="font-size:10px">Prošla su tri meseca</span><span style="display:block;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink)">Nacrtaj svoj žbun ponovo</span></span></a>';
+      if (z && z.izbor !== "bez" && d != null && d >= ZBUN_PONOVO_DANA) h += '<a class="kartica predlog" href="#/zbun/novi"><img src="slike/more/18.jpg" alt=""><span><span class="nadnaslov" style="font-size:10px">Prošla su tri meseca</span><span style="display:block;font-family:var(--serif);font-style:italic;font-size:20px;color:var(--ink)">Nacrtaj svoj žbun ponovo</span></span></a>';
       el.innerHTML = h;
       var b = document.getElementById("poruka-procitana");
       if (b) b.addEventListener("click", function () { baza.procitanaPoruka(p.id).catch(function (e) { console.error(e); }); el.querySelector(".poruka-milice").remove(); });
@@ -1495,20 +1656,19 @@
   function listaTekstova(lista, osnova, prazno) {
     if (!lista.length) return '<p class="tekst okvir" style="padding-top:12px">' + prazno + "</p>";
     return '<section class="okvir tekstovi-lista">' + lista.map(function (t) {
-      return '<a class="tekst-kartica" href="#/' + osnova + "/" + esc(t.id) + '">' + (t.slika ? '<img src="' + esc(t.slika) + '" alt="">' : "") +
-        '<span class="tekst-kartica-tekst"><span class="tiho">' + esc(datumTekst(t.datum)) + '</span><span class="ime">' + esc(t.naslov) + '</span><span class="tekst" style="font-size:15px">' + esc(t.sazetak || "") + "</span></span></a>";
+      return '<a class="tekst-kartica" href="#/' + osnova + "/" + esc(t.id) + '"><span class="modul-slika" style="' + pozadina(slikaTeksta(t)) + '"></span><h2>' + esc(bezKutka(t.naslov)) + "</h2>" +
+        (t.sazetak ? '<p class="tekst">' + esc(bezKutka(t.sazetak)) + "</p>" : "") + '<span class="tiho">' + esc(datumTekst(t.datum)) + "</span></a>";
     }).join("") + "</section>";
   }
   function clanak(t, nazad, natpis) {
-    return '<article class="okvir clanak">' + '<a class="malo-dugme" href="' + nazad + '">← ' + natpis + "</a>" +
-      (t.slika ? '<img class="clanak-slika" src="' + esc(t.slika) + '" alt="">' : "") +
-      '<span class="tiho">' + esc(datumTekst(t.datum)) + "</span><h1>" + esc(t.naslov) + "</h1>" +
-      (t.sazetak ? '<p class="clanak-uvod">' + esc(t.sazetak) + "</p>" : "") + '<div class="clanak-telo">' + tekstUHtml(t.telo) + "</div></article>";
+    return '<div class="vrh-slika" style="' + pozadina(slikaTeksta(t)) + '"><a class="krug-dugme belo" href="' + nazad + '" aria-label="Nazad: ' + natpis + '">' + ikona(IKONA.nazad, 20) + "</a></div>" +
+      '<article class="okvir clanak"><span class="nadnaslov">' + esc(datumTekst(t.datum)) + " · " + minutaCitanja(t.telo) + " min čitanja</span><h1>" + naslovKraj(bezKutka(t.naslov)) + "</h1>" +
+      (t.sazetak ? '<p class="clanak-uvod">' + esc(bezKutka(t.sazetak)) + "</p>" : "") + '<div class="clanak-telo">' + tekstUHtml(bezKutka(t.telo)) + "</div></article>";
   }
   function ekranBlog(id) {
-    var kraj = korisnik ? meni("soba") : "";
+    var kraj = korisnik ? meni("tekst") : "";
     var poziv = '<section class="okvir blog-poziv"><div class="nadnaslov">Prostor Upoznaj Sebe</div><h3>Pridruži nam se u Prostoru</h3>' +
-      '<p class="tekst">Svakog meseca novi video, tekstovi i vežba, za 19 € mesečno.</p><a class="dugme" href="#/ponuda/mesecna-soba">Saznaj više</a></section>';
+      '<p class="tekst">Svakog meseca novi video, tekstovi i vežba, za ' + esc((ponudaZa("mesecna-soba") || {}).cena || "9,99 € mesečno") + '.</p><a class="dugme" href="#/ponuda/mesecna-soba">Saznaj više</a></section>';
     app.innerHTML = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhJavni() + '<p class="tiho okvir" style="padding-top:40px">Učitavam...</p></main>' + kraj;
     if (id) return baza.tekst(id).then(function (t) {
       if (!t) { location.hash = "#/blog"; return; }
@@ -1522,20 +1682,22 @@
   }
   function ekranCitanje(pristup, id) {
     var ima = pristup.indexOf("mesecna-soba") >= 0 || JE_UREDNIK;
-    var vrh = '<main class="ekran citanje">' + demoTraka() + zaglavlje();
+    var vrh = '<main class="ekran citanje">' + demoTraka();
     if (!ima) {
-      app.innerHTML = vrh + '<div class="okvir pozdrav"><div class="nadnaslov">Kutak za čitanje</div><h1>Tekstovi za <em>članove Kutka</em></h1>' +
-        '<p class="tekst">Ovde su tekstovi za pomoć i samopomoć koje pišem samo za članove Kutka.</p><a class="dugme" href="#/ponuda/mesecna-soba">Pridruži se Kutku</a></div></main>' + meni("bib");
+      app.innerHTML = vrh + zaglavlje() + '<div class="okvir pozdrav"><h1>Tekstovi uz <em>pristup Prostoru</em></h1>' +
+        '<p class="tekst">Ovde svakog meseca stižu tekstovi za pomoć i samopomoć. Otvaraju se uz mesečni pristup. Ono što si već kupio ostaje tvoje i bez njega.</p><a class="dugme strela" href="#/ponuda/mesecna-soba">Pogledaj pristup</a><a class="tihi-link" href="#/blog">Javni tekstovi na blogu</a></div></main>' + meni("tekst");
       return;
     }
     if (id) return baza.tekst(id).then(function (t) {
       if (!t) { location.hash = "#/citanje"; return; }
-      app.innerHTML = vrh + clanak(t, "#/citanje", "Kutak za čitanje") + "</main>" + meni("bib");
+      var k = "tekst/" + t.id;
+      app.innerHTML = vrh + clanak(t, "#/citanje", "Tekstovi") + '<div id="kraj-teksta"></div></main>' + meni("tekst");
+      pratiCitanje(k);
     }).catch(greska);
     baza.tekstovi("kutak").then(function (l) {
-      app.innerHTML = vrh + '<div class="okvir pozdrav"><div class="nadnaslov">Kutak za čitanje</div><h1>Za večeri kad želiš da <em>razumeš</em></h1>' +
-        '<p class="tekst">Tekstovi samo za članove Kutka. Čitaj polako, i vrati se onom koji ti zatreba.</p></div>' +
-        listaTekstova(l, "citanje", "Prvi tekstovi stižu uskoro.") + "</main>" + meni("bib");
+      app.innerHTML = vrh + zaglavlje() + '<div class="okvir pozdrav"><h1>Za večeri kad želiš da <em>razumeš</em></h1>' +
+        '<p class="tekst">Čitaj polako, i vrati se onom koji ti zatreba.</p></div>' +
+        listaTekstova(l, "citanje", "Prvi tekstovi stižu uskoro.") + '<div class="okvir" style="margin-top:34px"><a class="podvuceno" href="#/blog">Javni tekstovi na blogu</a></div></main>' + meni("tekst");
     }).catch(greska);
   }
 
@@ -1558,7 +1720,7 @@
     if (izmene.kupi !== undefined) o.kupi = izmene.kupi;
     if (izmene.kupiRate !== undefined) o.kupiRate = izmene.kupiRate;
     var p = program(id), b = S.biblioteka.filter(function (x) { return x.program === id; })[0];
-    o.id = id; o.naziv = izmene.naziv || (p ? p.naziv : b ? b.naziv : id); o.slika = izmene.slika || (p ? p.slika : b ? b.slika : "slike/cvetovi.jpg");
+    o.id = id; o.naziv = izmene.naziv || (p ? p.naziv : b ? b.naziv : id); o.slika = izmene.slika || (p ? p.slika : b ? b.slika : "slike/more/01.jpg");
     o.skrivena = !!izmene.skrivena;
     o.pretplata = /mese/i.test(o.cena || "");
     return o;
@@ -1571,7 +1733,7 @@
     var stavke = vidljivePonude();
     var h = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhPonude() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Prostor Upoznaj Sebe</div><h1>Pridruži <em>se.</em></h1>' +
-      '<p class="tekst">U Prostor ulaziš na jedan od ovih načina. Sve što dobiješ živi na jednom mestu: video, materijali i tvoj dnevnik. Plaćaš karticom, a ulaziš preko linka na mejl, bez lozinke.</p></div>' +
+      '<p class="tekst">Sve može da se kupi posebno. Mesečni pristup ti ne treba da bi imao program ili relaksaciju. Plaćaš karticom, a ulaziš preko linka na mejl, bez lozinke.</p></div>' +
       '<section class="okvir ponuda-lista">' + stavke.map(function (o) {
         var imam = pristup.indexOf(o.id) >= 0;
         return '<a class="ponuda-kartica" href="#/ponuda/' + esc(o.id) + '"><img src="' + esc(o.slika) + '" alt=""><span class="ponuda-tekst">' +
@@ -1579,7 +1741,7 @@
           '<span class="cena">' + (imam ? "Već je tvoj" : esc(o.cena || "") + (o.cenaRate ? " ili " + esc(o.cenaRate) : "")) + "</span></span>" + STRELICA + "</a>";
       }).join("") + "</section>" +
       (korisnik ? "" : '<p class="tiho okvir" style="text-align:center;padding-top:28px">Već imaš program? <a href="#/">Uđi u Prostor</a></p>') +
-      "</main>" + (korisnik ? meni("soba") : "");
+      "</main>" + (korisnik ? meni("prog") : "");
     app.innerHTML = h;
   }
   function ekranPonudaJedna(o, pristup) {
@@ -1605,7 +1767,7 @@
       (o.nacin ? '<p class="tiho">' + esc(o.nacin) + "</p>" : "") + dugme +
       (imam ? "" : '<ol class="ponuda-koraci"><li>Plaćaš karticom preko sigurne stranice za plaćanje.</li><li>Za minut ti stiže mejl „Tvoj Prostor je otvoren”.</li><li>Klikneš na dugme u mejlu i ulaziš. Lozinka ti ne treba.</li></ol>' +
         '<p class="tiho">Imaš kod za popust? Upisuješ ga na stranici za plaćanje.' + (o.pretplata ? " Pretplatu otkazuješ kad želiš." : "") + "</p>") +
-      '<p class="tiho">Pitanja: <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a></p></section></aside></div></main>" + (korisnik ? meni("soba") : "");
+      '<p class="tiho">Pitanja: <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a></p></section></aside></div></main>" + (korisnik ? meni("prog") : "");
   }
   function ekranHvala() {
     app.innerHTML = '<main class="ekran bez-menija">' + demoTraka() + vrhPonude() +
@@ -1613,13 +1775,13 @@
       '<div class="nadnaslov">Uplata je prošla</div><h1>Hvala ti. <em>Tvoj Prostor se otvara.</em></h1>' +
       '<p class="tekst">Za minut ti na mejl stiže poruka „Tvoj Prostor je otvoren”. Klikni na dugme u njoj i ulaziš pravo unutra, lozinka ti ne treba.</p>' +
       '<p class="tiho">Ako mejl ne stigne za pet minuta, pogledaj u Promocije ili Spam. Ako ga ni tamo nema, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a>.</p>" +
-      (korisnik ? '<a class="dugme" href="#/">Idi u Prostor</a>' : "") + "</div></main>" + (korisnik ? meni("soba") : "");
+      (korisnik ? '<a class="dugme" href="#/">Idi u Prostor</a>' : "") + "</div></main>" + (korisnik ? meni("prog") : "");
   }
 
   function ekranZatvoreno(p) {
     app.innerHTML = '<main class="ekran">' + zaglavlje() + '<div class="okvir" style="padding-top:44px;display:flex;flex-direction:column;gap:18px">' +
-      '<div class="nadnaslov">' + esc(p ? p.naziv : "Program") + "</div><h1>Ova prostorija <em>još nije tvoja.</em></h1>" +
-      '<p class="tekst">' + (clanstvo(p) ? "Kutak se otvara uz članarinu. Svakog meseca ovde stiže novi video i tekstovi koje čitaš svojim tempom." : "Program nije otvoren na mejlu sa kojim si ušao.") +
+      '<div class="nadnaslov">' + esc(p ? p.naziv : "Program") + "</div><h1>Ovo još <em>nije otvoreno</em></h1>" +
+      '<p class="tekst">' + (clanstvo(p) ? "Ovo se otvara uz mesečni pristup Prostoru. Svakog meseca stiže novi video i tekstovi koje čitaš svojim tempom." : "Program nije otvoren na mejlu sa kojim si ušao.") +
       ' Ako si ga kupio sa drugim mejlom, odjavi se i uđi sa njim. Ako ne uspe, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + '</a>.</p>' +
       '<a class="dugme" href="#/ponuda/' + esc(p ? p.id : "") + '">Pogledaj program</a></div></main>' + meni("soba");
   }
@@ -1628,61 +1790,56 @@
   function ekranModul(p, m, pristup, napredak) {
     if (pristup.indexOf(p.id) < 0) return ekranZatvoreno(p);
     if (zakljucan(p, m)) { location.hash = "#/program/" + p.id; return; }
-    var kljuc = p.id + "/" + m.id;
-    if (!pauzaPrikazana[kljuc]) {
-      app.innerHTML = '<main class="pauza"><div class="krug-okvir" aria-hidden="true"><div class="krug"></div></div>' +
+    var kljuc = p.id + "/" + m.id, naVezbu = IDI_NA_VEZBU; IDI_NA_VEZBU = false;
+    if (!pauzaPrikazana[kljuc] && !naVezbu) {
+      app.innerHTML = '<main class="pauza"><div class="krug-okvir talasi-krug" aria-hidden="true"><canvas class="talasi-platno" id="dah-talasi"></canvas></div>' +
         '<div style="display:flex;flex-direction:column;gap:14px;align-items:center"><div class="nadnaslov">' + esc(oznaka(p, m)) + "</div>" +
-        '<h1 style="font-size:42px">Pre nego što <em>počneš</em></h1><p class="tekst">Tri spora udaha, prati krug.<br>Spusti ramena. Ovde nema žurbe.</p></div>' +
-        '<div style="width:100%;display:flex;flex-direction:column;gap:6px"><button class="dugme" id="spreman">Spreman sam</button><button class="tihi-link" id="preskoci">Preskoči</button></div></main>';
+        '<h1 style="font-size:44px">Pre nego što <em>počneš</em></h1><p class="tekst">Tri spora udaha. Udahni dok talas dolazi,<br>izdahni dok se povlači.<br>Spusti ramena. Ovde nema žurbe.</p></div>' +
+        '<div style="width:100%;display:flex;flex-direction:column;gap:6px"><button class="dugme strela" id="spreman">Spreman sam</button><button class="tihi-link" id="preskoci">Preskoči</button></div></main>';
       var dalje = function () { pauzaPrikazana[kljuc] = true; ekranModul(p, m, pristup, napredak); window.scrollTo(0, 0); };
       document.getElementById("spreman").addEventListener("click", dalje);
       document.getElementById("preskoci").addEventListener("click", dalje);
+      TALASI_RITAM = 1; talasi(document.getElementById("dah-talasi"));
       document.getElementById("spreman").focus();
       return;
     }
-    var x = napredak[kljuc] || {};
+    var x = napredak[kljuc] || {}, clan = clanstvo(p);
     var i = p.moduli.indexOf(m), sledeci = p.moduli[i + 1];
     var sveska = (p.uzProgram || []).filter(function (u) { return /sveska|dnevnik/i.test(u.naziv) && link(u.link); })[0];
-    var mapa = link(p.mapa);
-    var h = '<main class="ekran modul">' + demoTraka() + '<div class="okvir modul-glava">' +
-      '<a class="malo-dugme" href="#/program/' + p.id + '">← ' + esc(p.naziv) + "</a>" +
-      '<div style="display:flex;flex-direction:column;gap:12px"><div class="nadnaslov">' + esc(oznaka(p, m)) + "</div><h1>" + esc(m.naziv) + "</h1>" +
-      (m.podnaslov ? '<p class="tekst">' + esc(m.podnaslov) + "</p>" : "") + "</div></div>" +
-      '<div class="dve-kolone okvir"><div class="glavno kolona">';
-    h += '<section style="display:flex;flex-direction:column;gap:10px" aria-label="Video"><div class="video">' +
-      (m.vimeo ? videoOkvir(m.vimeo, m.naziv, "vimeo")
-        : '<img src="' + p.slika + '" alt=""><div class="prazno">Video uskoro</div>') + "</div>" +
-      '<span class="tiho" id="vreme">' + (x.gotovo ? "Odgledano" : x.pozicija ? "Nastavljaš od " + vreme(x.pozicija) : m.trajanje ? "Trajanje " + esc(m.trajanje) : "") + "</span></section>";
-    if (m.fantazija) h += '<section style="display:flex;flex-direction:column;gap:10px" aria-label="Vođena fantazija"><div class="nadnaslov">Vođena fantazija</div><div class="video">' +
-      videoOkvir(m.fantazija, "Vođena fantazija") + "</div>" +
-      '<span class="tiho">Sedi ili lezi udobno. Slušaj kad imaš mir i niko te ne prekida.</span></section>';
-    if (m.pismo) h += '<section class="pismo" aria-label="Reč od Milice"><div class="glava"><img src="slike/milica.jpg" alt="Milica Bilbija"><span><span class="nadnaslov" style="font-size:10px">Pre videa</span>' +
-      '<span style="display:block;font-family:var(--serif);font-size:19px;color:var(--ink)">Reč od Milice</span></span></div><p class="tekst">' + esc(m.pismo) + '</p><span class="potpis">Milica</span></section>';
+    var mapa = link(p.mapa), tv = tvojModul(p, m);
+    var h = '<main class="ekran modul">' + demoTraka() + '<div class="okvir modul-vrh"><a class="krug-dugme belo" href="' + (clan ? "#/" : "#/program/" + p.id) + '" aria-label="Nazad">' + ikona(IKONA.nazad, 20) + '</a><span class="nadnaslov">' + esc(clan ? (m.mesec || "Ovog meseca") : p.naziv) + '</span><span class="krug-prazan"></span></div>' +
+      '<div class="dve-kolone okvir"><div class="glavno kolona"><section aria-label="Video"><div class="video">' +
+      (m.vimeo ? videoOkvir(m.vimeo, m.naziv, "vimeo") : '<span class="modul-slika" style="' + pozadina(ruzaSlika(kljuc)) + '"></span><div class="prazno">Video uskoro</div>') + "</div>" +
+      '<p class="tiho" id="vreme" style="margin-top:10px">' + (x.gotovo ? "Odgledano" : x.pozicija ? "Nastavljaš od " + vreme(x.pozicija) : m.trajanje ? "Trajanje " + esc(m.trajanje) : "") + "</p></section>" +
+      '<div class="modul-naslov">' + (clan ? "" : '<span class="nadnaslov">Modul ' + (i + 1) + " od " + p.moduli.length + "</span>") + "<h1>" + (clan ? naslovDva(m.naziv).replace("<br>", " ") : naslovKraj(m.naziv)) + "</h1>" + (m.podnaslov ? '<p class="tekst">' + esc(m.podnaslov) + "</p>" : "") + "</div>";
+    if (tv) h += '<section class="tvoj-modul" aria-label="Tvoj modul"><div class="nadnaslov">Tvoj modul · ' + esc(tv.naziv) + '</div><p class="tekst">Ovaj modul je za tebe najvažniji. Zastani duže i ne žuri sa zadatkom.</p><ul class="lista-saveta">' +
+      (tv.saveti || []).map(function (y) { return "<li>" + esc(y) + "</li>"; }).join("") + "</ul></section>";
+    if (m.fantazija) h += '<section style="display:flex;flex-direction:column;gap:12px" aria-label="Vođena fantazija"><h2>Vođena <em>fantazija</em></h2><div class="video">' +
+      videoOkvir(m.fantazija, "Vođena fantazija") + '</div><p class="tiho">Sedi ili lezi udobno. Slušaj kad imaš mir i niko te ne prekida.</p></section>';
+    if (m.pismo) h += '<section class="pismo kartica" aria-label="Reč od Milice"><div class="glava"><img src="' + MILICA + '" alt="Milica Bilbija"><span><span class="nadnaslov">' + (clan ? esc(m.mesec || "Ovog meseca") : "Pre videa") + "</span><h3>Reč od Milice</h3></span></div>" + esc(m.pismo).split(/\n\s*\n/).map(function (t) { return '<p class="tekst">' + t.replace(/\n/g, "<br>") + "</p>"; }).join("") + '<span class="potpis">Milica</span></section>';
     h += '</div><aside class="strana kolona">';
-    var uz = "";
-    if (link(m.sveska)) uz += '<a class="red" href="' + esc(link(m.sveska)) + '" target="_blank" rel="noopener"><span style="flex:1"><span class="naziv" style="font-size:20px">Radna sveska</span><span class="pod">PDF · za ovaj modul</span></span>' + STRELICA + "</a>";
-    else if (sveska) uz += '<a class="red" href="' + esc(link(sveska.link)) + '" target="_blank" rel="noopener"><span style="flex:1"><span class="naziv" style="font-size:20px">' + esc(sveska.naziv) + '</span><span class="pod">PDF · strana modula ' + esc(m.id) + "</span></span>" + STRELICA + "</a>";
-    if (mapa) uz += '<a class="red" href="' + esc(mapa) + '" target="_blank" rel="noopener"><span style="flex:1"><span class="naziv" style="font-size:20px">Mapa pojmova</span><span class="pod">Kad naiđeš na reč koju ne razumeš</span></span>' + STRELICA + "</a>";
-    if (m.zadatak) uz += '<div class="red" style="display:block"><span class="naziv" style="font-size:20px">' + (clanstvo(p) ? "Za ovaj mesec" : "Zadatak za ovu nedelju") + '</span><span class="pod" style="font-size:14px;color:var(--tx);margin-top:6px">' + esc(m.zadatak) + "</span></div>";
-    var tv = tvojModul(p, m);
-    if (tv) h += '<section class="tvoj-modul" aria-label="Tvoj modul"><div class="nadnaslov">Tvoj modul · ' + esc(tv.naziv) + '</div><p class="tiho">Ovaj modul je za tebe najvažniji. Zastani duže i ne žuri sa zadatkom.</p><ul class="lista-saveta">' +
-      (tv.saveti || []).map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></section>";
-    if (m.pitanje) h += '<section class="pitanje-dnevnik" aria-label="Pitanje za dnevnik"><div class="nadnaslov">Pitanje za dnevnik</div><p class="posle-tekst" style="font-size:21px;text-align:left">' + esc(m.pitanje) + '</p><a class="dugme obrub" href="#/dnevnik" id="u-dnevnik">Zapiši u dnevnik</a></section>';
-    if (uz) h += '<section aria-label="Uz modul"><div class="nadnaslov">' + (clanstvo(p) ? "Uz ovaj mesec" : "Uz modul") + '</div>' + uz + "</section>";
-    if (m.trebalo || m.recenica) h += '<section class="trebalo" aria-label="Šta ti je tada trebalo"><div class="nadnaslov">Šta ti je tada trebalo</div>' +
-      (m.trebalo ? '<p class="tekst">' + esc(m.trebalo) + "</p>" : "") + (m.recenica ? '<p class="recenica">„' + esc(m.recenica) + '”</p>' : "") + "</section>";
-    h += '<div style="display:flex;flex-direction:column;gap:6px">' +
-      (x.gotovo ? (sledeci && !clanstvo(p) && !zakljucan(p, sledeci) ? '<a class="dugme" href="#/modul/' + p.id + "/" + sledeci.id + '">Sledeći modul</a>' : "")
-        : '<button class="dugme" id="gotovo">' + (clanstvo(p) ? "Pogledao sam ovaj mesec" : "Odgledao sam ovaj modul") + '</button>') +
-      '<a class="tihi-link" href="#/">Završio sam za danas</a></div></aside></div></main>' + meni("soba");
+    var sv = link(m.sveska) ? [link(m.sveska), "Radna sveska"] : sveska ? [link(sveska.link), sveska.naziv] : null;
+    if (m.zadatak || m.pitanje) h += '<section class="zadatak" id="zadatak" aria-label="' + (clan ? "Vežba" : "Zadatak") + '"><div class="nadnaslov">' + (clan ? "Vežba ovog meseca" : "Zadatak za ovu nedelju") + "</div>" + (m.zadatak ? '<p class="tekst">' + esc(m.zadatak).replace(/\n/g, "<br>") + "</p>" : "") +
+      (m.pitanje ? '<p class="zadatak-pitanje"><em>' + esc(m.pitanje) + "</em></p>" : "") + '<span class="zadatak-linkovi"><a class="podvuceno" href="#/dnevnik" id="u-dnevnik">Zapiši u dnevnik</a>' +
+      (sv ? '<a class="podvuceno" href="' + esc(sv[0]) + '" target="_blank" rel="noopener">' + esc(sv[1]) + "</a>" : "") + (mapa ? '<a class="podvuceno" href="' + esc(mapa) + '" target="_blank" rel="noopener">Mapa pojmova</a>' : "") + "</span></section>";
+    else if (sv || mapa) h += '<section class="zadatak-linkovi">' + (sv ? '<a class="podvuceno" href="' + esc(sv[0]) + '" target="_blank" rel="noopener">' + esc(sv[1]) + "</a>" : "") + (mapa ? '<a class="podvuceno" href="' + esc(mapa) + '" target="_blank" rel="noopener">Mapa pojmova</a>' : "") + "</section>";
+    if (m.trebalo || m.recenica) h += '<section class="trebalo" aria-label="Šta ti je tada trebalo">' + (m.trebalo ? '<div class="nadnaslov">Šta ti je tada trebalo</div><p class="tekst">' + esc(m.trebalo) + "</p>" : "") + (m.recenica ? '<p class="recenica"><em>' + esc(m.recenica) + "</em></p>" : "") + "</section>";
+    h += '<section class="modul-kraj">' +
+      (x.gotovo ? '<p class="nadnaslov" style="justify-content:center">' + (clan ? "Pogledano" : "Modul je završen") + "</p>" + (sledeci && !clan && !zakljucan(p, sledeci) ? '<a class="dugme strela" href="#/modul/' + p.id + "/" + sledeci.id + '">Sledeći modul</a>' : "")
+        : '<button class="dugme kvaka" id="gotovo">' + (clan ? "Pogledao sam" : "Završio sam modul") + "</button>") +
+      '<a class="tihi-link" href="#/">Dosta za danas</a></section></aside></div></main>' + meni(clan ? "soba" : "prog");
     app.innerHTML = h;
+    if (naVezbu) { var zd = document.getElementById("zadatak"); if (zd) zd.scrollIntoView({ block: "start" }); }
     var dg = document.getElementById("gotovo");
     if (dg) dg.addEventListener("click", function () {
       dg.disabled = true;
-      baza.sacuvajNapredak(p.id, m.id, { gotovo: true }).then(function () { if (m.posle || m.posleZvuk) porukaPosle(p, m); else location.hash = "#/program/" + p.id; });
+      RUZE[kljuc] = 1; sacuvajRuze(); posadi("modul/" + kljuc);
+      baza.sacuvajNapredak(p.id, m.id, { gotovo: true }).then(function () { return new Promise(function (r) { setTimeout(r, 400); }); })
+        .then(function () { if (m.posle || m.posleZvuk) porukaPosle(p, m); else location.hash = clan ? "#/" : "#/program/" + p.id; })
+        .catch(function (e) { console.error(e); dg.disabled = false; });
     });
     var ud = document.getElementById("u-dnevnik");
-    if (ud) ud.addEventListener("click", function () { try { sessionStorage.setItem("soba_pitanje", m.pitanje); } catch (_) {} });
+    if (ud && m.pitanje) ud.addEventListener("click", function () { try { sessionStorage.setItem("soba_pitanje", m.pitanje); } catch (_) {} });
     var okvir = document.getElementById("vimeo");
     if (okvir && window.Vimeo) {
       var plejer = new Vimeo.Player(okvir), posl = 0;
@@ -1728,33 +1885,22 @@
 
   function ekranBiblioteka(pristup, otvoriId) {
     // Urednik vidi sve snimke (i one koje još niko nije kupio), da može da ih proveri.
-    var stavke = S.biblioteka.filter(function (b) { return JE_UREDNIK || pristup.indexOf(b.program) >= 0; });
-    var otvorena = stavke.filter(function (b) { return b.id === otvoriId; })[0];
-    var h = '<main class="ekran biblioteka">' + demoTraka() + '<div class="bib-slika"><img src="' + (otvorena ? otvorena.slika : "slike/biblioteka.jpg") + '" alt=""></div>' +
-      '<div class="okvir pozdrav"><div class="nadnaslov">Biblioteka</div>' +
-      '<h1 style="font-size:42px">Za večeri kad ti <em>treba mir</em></h1><p class="tekst">Slušaj sa slušalicama, u tišini.</p></div>';
-    if (otvorena) h += '<section class="okvir blok otvoreno" style="display:flex;flex-direction:column;gap:10px"><div class="video">' +
-      (otvorena.vimeo ? videoOkvir(otvorena.vimeo, otvorena.naziv)
-        : '<img src="' + otvorena.slika + '" alt=""><div class="prazno">Snimak uskoro</div>') + '</div><span class="tiho">' + esc(otvorena.naziv) + "</span>" +
-      (link(otvorena.pdf) ? '<a class="dugme obrub" style="align-self:flex-start" href="' + esc(link(otvorena.pdf)) + '" target="_blank" rel="noopener">Otvori uputstvo (PDF)</a>' : "") + "</section>";
-    h += '<div class="dve-kolone"><section class="okvir blok glavno" aria-label="Relaksacije"><div class="nadnaslov">Relaksacije</div>' +
-      (stavke.length ? stavke.map(function (b) {
-        return '<a class="red" href="#/biblioteka/' + b.id + '"><span style="width:46px;height:46px;border-radius:50%;border:1px solid var(--pl);display:flex;align-items:center;justify-content:center;flex:none"><svg width="13" height="13" viewBox="0 0 24 24" fill="#3D2440" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg></span>' +
-          '<span style="flex:1"><span class="naziv" style="font-size:22px">' + esc(b.naziv) + '</span><span class="pod">' + esc(b.opis) + (JE_UREDNIK && pristup.indexOf(b.program) < 0 ? " · vidiš kao urednik" : "") + "</span></span></a>";
-      }).join("") : '<p class="tekst" style="padding-top:12px">Ovde će biti relaksacije iz tvojih programa.</p>') + "</section>";
-    var mape = S.programi.filter(function (p) { return pristup.indexOf(p.id) >= 0 && link(p.mapa); });
-    h += '<aside class="strana">';
-    h += '<section class="okvir blok" aria-label="Kutak za čitanje"><div class="nadnaslov">Kutak za čitanje</div><a class="red" href="#/citanje"><span style="flex:1"><span class="naziv" style="font-size:22px">Tekstovi za članove</span><span class="pod">Pomoć i samopomoć</span></span>' + STRELICA + "</a>" +
-      '<a class="red" href="#/blog"><span style="flex:1"><span class="naziv" style="font-size:22px">Blog</span><span class="pod">Javni tekstovi</span></span>' + STRELICA + "</a></section>";
-    if (mape.length) h += '<section class="okvir blok" aria-label="Za čitanje"><div class="nadnaslov">Za čitanje</div>' +
-      mape.map(function (p) { return '<a class="red" href="' + esc(link(p.mapa)) + '" target="_blank" rel="noopener"><span style="flex:1"><span class="naziv" style="font-size:22px">Mapa pojmova</span><span class="pod">' + esc(p.naziv) + "</span></span>" + STRELICA + "</a>"; }).join("") + "</section>";
-    h += "</aside></div></main>" + meni("bib");
-    app.innerHTML = h;
+    var b = S.biblioteka.filter(function (x) { return x.id === otvoriId && (JE_UREDNIK || pristup.indexOf(x.program) >= 0); })[0];
+    if (!b) { location.hash = "#/programi"; return; }
+    TALASI_RITAM = 0.3;
+    app.innerHTML = '<main class="ekran biblioteka">' + demoTraka() + '<div class="vrh-talasi"><canvas class="talasi-platno" id="rel-talasi" aria-hidden="true"></canvas><a class="krug-dugme belo" href="#/programi" aria-label="Nazad">' + ikona(IKONA.nazad, 20) + "</a></div>" +
+      '<section class="kartica preko-slike"><h1>' + naslovKraj(b.naziv) + "</h1>" + (b.opis ? '<p class="tekst">' + esc(b.opis) + "</p>" : "") + '<div class="video">' +
+      (b.vimeo ? videoOkvir(b.vimeo, b.naziv) : '<div class="prazno">Snimak uskoro</div>') + '</div><p class="tiho">Slušaj sa slušalicama, u tišini, kad te niko ne prekida. Talasi idu dok snimak ide.</p>' +
+      (link(b.pdf) ? '<a class="dugme obrub" href="' + esc(link(b.pdf)) + '" target="_blank" rel="noopener">Otvori uputstvo (PDF)</a>' : "") + (JE_UREDNIK && pristup.indexOf(b.program) < 0 ? '<p class="tiho">Vidiš kao urednik.</p>' : "") + "</section></main>" + meni("prog");
+    talasi(document.getElementById("rel-talasi"));
+    // YouTube i Drive ne javljaju kad snimak krene: talasi tada idu stalno, mirnim ritmom.
+    var mozeDaJavi = b.vimeo && (jeFajl(b.vimeo) || !(driveId(b.vimeo) || youtubeId(b.vimeo)));
+    if (!mozeDaJavi) TALASI_RITAM = 0.7;
   }
 
   /* ---------- Uređivanje (samo urednici) ---------- */
   var RIM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
-  var SLIKE = [["slike/cvetovi.jpg", "Cvetovi (Koren)"], ["slike/more.jpg", "More (Povratak sebi)"], ["slike/relaksacija.jpg", "Relaksacija"], ["slike/mesecna.jpg", "Svetlo i senka (Kutak)"], ["slike/biblioteka.jpg", "Večernje svetlo (Biblioteka)"], ["slike/cvetovi-u-plavom.jpg", "Cvetovi u plavom"], ["slike/sumrak-na-moru.jpg", "Sumrak na moru"], ["slike/plavo-cvece.jpg", "Plavo cveće"], ["slike/svetla-u-sumrak.jpg", "Svetla u sumrak"], ["slike/breskva-i-magla.jpg", "Breskva i magla"], ["slike/sljiva-i-plavo.jpg", "Šljiva i plavo"], ["slike/kartica-novac.jpg", "Kartica: Relaksacija za rad sa novcem"], ["slike/kartica-vidljivost.jpg", "Kartica: Relaksacija za rad na vidljivosti"], ["slike/kartica-povratak.jpg", "Kartica: Povratak sebi"], ["slike/milica.jpg", "Milica"]];
+  var SLIKE = [["slike/more/01.jpg", "01 · Obala, pesak i žalfija"], ["slike/more/02.jpg", "02 · Obala odozgo, zalivčić"], ["slike/more/03.jpg", "03 · Zalazak nad morem"], ["slike/more/04.jpg", "04 · Obala sa strane"], ["slike/more/05.jpg", "05 · Zalazak u terakoti"], ["slike/more/06.jpg", "06 · Pena preko peska"], ["slike/more/07.jpg", "07 · Obala, uska pena"], ["slike/more/08.jpg", "08 · Pesak i talas pri dnu"], ["slike/more/09.jpg", "09 · Svetao horizont"], ["slike/more/10.jpg", "10 · Obala u uglu"], ["slike/more/11.jpg", "11 · Duboka voda i pena"], ["slike/more/12.jpg", "12 · Zalazak, topla svetlost"], ["slike/more/13.jpg", "13 · Horizont u tauope tonu"], ["slike/more/14.jpg", "14 · Obala, mnogo pene"], ["slike/more/15.jpg", "15 · Obala sa desne strane"], ["slike/more/16.jpg", "16 · Bledo jutro nad morem"], ["slike/more/17.jpg", "17 · Pesak i talas u uglu"], ["slike/more/18.jpg", "18 · Pesak gore, voda u uglu"], ["slike/more/19.jpg", "19 · Horizont u žalfiji"], ["slike/more/20.jpg", "20 · Široka pena"], ["slike/ruze/milica.jpg", "Milica"]];
   function nazivPrograma(id) { var p = PROGRAMI_SVI().filter(function (x) { return x.id === id; })[0]; return p ? p.naziv : id; }
   function polje(id, oznaka, vrednost, vrsta, pomoc) {
     var v = esc(vrednost == null ? "" : vrednost);
@@ -1791,7 +1937,7 @@
   function javi(tekst, greska) { var el = document.getElementById("javi"); if (el) { el.textContent = tekst; el.className = "javi" + (greska ? " greska" : ""); } }
 
   function ekranUredjivanje(tab) {
-    var tabovi = [["pregled", "Pregled"], ["polaznici", "Polaznici"], ["kutak", "Kutak"], ["sadrzaj", "Programi"], ["biblioteka", "Biblioteka"], ["tekstovi", "Tekstovi"], ["naslovna", "Naslovna"], ["iskustvo", "Iskustvo"], ["zbunovi", "Žbunovi"], ["utisci", "Utisci"], ["ponuda", "Ponuda"], ["promocija", "Promocija"], ["kuponi", "Kuponi"]];
+    var tabovi = [["pregled", "Pregled"], ["polaznici", "Polaznici"], ["kutak", "Mesec u Prostoru"], ["sadrzaj", "Programi"], ["biblioteka", "Biblioteka"], ["tekstovi", "Tekstovi"], ["naslovna", "Naslovna"], ["iskustvo", "Iskustvo"], ["zbunovi", "Žbunovi"], ["utisci", "Utisci"], ["ponuda", "Ponuda"], ["promocija", "Promocija"], ["kuponi", "Kuponi"]];
     app.innerHTML = '<main class="ekran ured">' + demoTraka() + zaglavlje() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Samo za tebe</div><h1>Ure<em>đivanje</em></h1></div>' +
       '<nav class="ured-tabovi okvir" aria-label="Delovi uređivanja">' + tabovi.map(function (t) {
@@ -1848,7 +1994,7 @@
         polje("novi-mejl", "Mejl polaznika", "", "email", "Isti mejl kojim je platio. Polaznik ulazi preko linka na taj mejl.") +
         '<fieldset class="polje-ured"><legend>Programi</legend>' + PROGRAMI_SVI().map(function (p) {
           return '<label class="cek"><input type="checkbox" name="prog" value="' + esc(p.id) + '"> ' + esc(p.naziv) + "</label>"; }).join("") + "</fieldset>" +
-        polje("novi-uplate", "Koliko modula mu je otvoreno (prazno = svi)", "", "number", "Za one koji plaćaju na rate van Polar-a. Uz Koren i Povratak sebi automatski ide 6 meseci Kutka i pristup na 3 godine.") +
+        polje("novi-uplate", "Koliko modula mu je otvoreno (prazno = svi)", "", "number", "Za one koji plaćaju na rate van Polar-a. Uz Koren i Povratak sebi automatski ide 6 meseci pristupa Prostoru i pristup na 3 godine.") +
         '<button class="dugme" id="dodaj">Otvori pristup</button></section>' +
         '<section class="ured-blok"><div class="nadnaslov">Polaznici i programi</div>' + (Object.keys(poMejlu).length ? Object.keys(poMejlu).map(function (m) {
           return '<div class="ured-red kolona-red"><strong>' + esc(m) + '</strong><div class="cipovi">' + poMejlu[m].map(function (x) {
@@ -1941,14 +2087,14 @@
     baza.sviTekstovi().then(function (lista) {
       var t = lista.filter(function (x) { return x.id === izabraniTekst; })[0] ||
         { id: null, naslov: "", sazetak: "", telo: "", slika: "", vidljivost: "kutak", objavljeno: false, datum: new Date().toISOString() };
-      mesto.innerHTML = '<p class="tiho" style="margin-bottom:20px">Blog čita svako, i bez prijave. Kutak za čitanje vide samo članovi Kutka.</p>' +
+      mesto.innerHTML = '<p class="tiho" style="margin-bottom:20px">Blog čita svako, i bez prijave. Tekstove u Prostoru vide samo članovi.</p>' +
         '<div class="cipovi" style="margin-bottom:24px"><button class="cip' + (t.id ? "" : " uklj") + '" data-tekst="">+ Novi tekst</button>' + lista.map(function (x) {
           return '<button class="cip' + (x.id === t.id ? " uklj" : "") + '" data-tekst="' + esc(x.id) + '">' + esc(x.naslov || "Bez naslova") +
-            ' <span class="tiho">· ' + (x.vidljivost === "blog" ? "Blog" : "Kutak") + (x.objavljeno ? "" : " · nacrt") + "</span></button>";
+            ' <span class="tiho">· ' + (x.vidljivost === "blog" ? "Blog" : "Prostor") + (x.objavljeno ? "" : " · nacrt") + "</span></button>";
         }).join("") + "</div>" +
         '<section class="ured-blok forma-ured"><div class="nadnaslov">' + (t.id ? "Uredi tekst" : "Novi tekst") + "</div>" +
         polje("t-naslov", "Naslov", t.naslov) + polje("t-sazetak", "Kratak opis (vidi se u listi)", t.sazetak, "dugo") +
-        izbor("t-gde", "Gde se objavljuje", [["kutak", "Kutak za čitanje · samo članovi"], ["blog", "Blog · javno, čita svako"]], t.vidljivost) +
+        izbor("t-gde", "Gde se objavljuje", [["kutak", "Tekstovi u Prostoru · samo članovi"], ["blog", "Blog · javno, čita svako"]], t.vidljivost) +
         izbor("t-slika", "Slika (nije obavezno)", [["", "Bez slike"]].concat(SLIKE), t.slika || "") +
         polje("t-telo", "Tekst", t.telo, "dugo", "Prazan red = novi pasus. ## na početku reda = podnaslov. - na početku reda = stavka. **reč** = podebljano.") +
         polje("t-datum", "Datum", String(t.datum || "").slice(0, 10), "date") +
@@ -2007,7 +2153,7 @@
     }
     document.getElementById("nova-stavka").addEventListener("click", function () {
       procitaj();
-      kopija.biblioteka.push({ id: "snimak-" + Date.now(), program: "koren", naziv: "Novi snimak", opis: "", vimeo: "", pdf: "", slika: "slike/relaksacija.jpg" });
+      kopija.biblioteka.push({ id: "snimak-" + Date.now(), program: "koren", naziv: "Novi snimak", opis: "", vimeo: "", pdf: "", slika: "slike/more/17.jpg" });
       uredBiblioteka(mesto, kopija); javi("Snimak je dodat. Popuni ga i klikni Sačuvaj biblioteku.");
     });
     mesto.querySelectorAll(".ukloni").forEach(function (b) {
@@ -2037,11 +2183,11 @@
   function uredKutak(mesto, radna) {
     var kopija = radna || JSON.parse(JSON.stringify(S));
     var p = kopija.programi.filter(clanstvo)[0];
-    if (!p) { mesto.innerHTML = '<p class="tekst">Kutak nije pronađen.</p>'; return; }
+    if (!p) { mesto.innerHTML = '<p class="tekst">Nije pronađeno.</p>'; return; }
     var red = p.moduli.map(function (m, i) { return i; }).reverse(); // najnoviji gore
-    mesto.innerHTML = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px"><a class="dugme obrub" href="#/program/' + p.id + '" target="_blank" rel="noopener">Pogledaj Kutak kao član</a>' +
-      '<a class="dugme obrub" href="#/uredjivanje/tekstovi">Tekstovi za Kutak</a></div>' +
-      '<section class="ured-blok forma-ured"><div class="nadnaslov">Vrh Kutka</div>' +
+    mesto.innerHTML = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px"><a class="dugme obrub" href="#/program/' + p.id + '" target="_blank" rel="noopener">Pogledaj kao član</a>' +
+      '<a class="dugme obrub" href="#/uredjivanje/tekstovi">Tekstovi u Prostoru</a></div>' +
+      '<section class="ured-blok forma-ured"><div class="nadnaslov">Vrh strane</div>' +
       polje("k-naslov", "Naslov", p.naslovKutka || "", "text", "Prazno = „Svakog meseca, malo bliže sebi.”") +
       polje("k-uvod", "Rečenica ispod naslova", p.uvodKutka || "", "dugo", "Prazno = „Jedan video, tekstovi i vežba. Ideš svojim tempom...”") +
       izbor("k-slika", "Slika na vrhu i na kartici meseca", SLIKE, p.slika) + "</section>" +
@@ -2060,7 +2206,7 @@
           '<button class="tihi-link ukloni" data-i="' + i + '">Ukloni ovaj mesec</button></div></details>';
       }).join("") +
       '<button class="dugme obrub" id="k-novi" style="margin-top:20px">+ Dodaj sledeći mesec</button></section>' +
-      '<div class="ured-sacuvaj"><button class="dugme" id="k-sacuvaj">Sačuvaj Kutak</button></div>';
+      '<div class="ured-sacuvaj"><button class="dugme" id="k-sacuvaj">Sačuvaj</button></div>';
     mesto.querySelectorAll("textarea[id$='-pismo']").forEach(function (t) { t.rows = 12; });
     function procitaj() {
       p.naslovKutka = vr("k-naslov"); p.uvodKutka = vr("k-uvod"); p.slika = vr("k-slika") || p.slika;
@@ -2074,19 +2220,19 @@
       procitaj();
       var posl = p.moduli[p.moduli.length - 1], n = p.moduli.length;
       p.moduli.push({ id: String(n + 1).padStart(2, "0"), rim: RIM[n] || String(n + 1), mesec: sledeciMesec(posl && posl.mesec), naziv: "", podnaslov: "", vimeo: "", trajanje: "", pismo: "", zadatak: "", trebalo: "", recenica: "", skriven: true });
-      uredKutak(mesto, kopija); javi("Novi mesec je dodat kao nacrt. Popuni ga, skini kvačicu Nacrt kad bude spreman i klikni Sačuvaj Kutak.");
+      uredKutak(mesto, kopija); javi("Novi mesec je dodat kao nacrt. Popuni ga, skini kvačicu Nacrt kad bude spreman i klikni Sačuvaj.");
     });
     mesto.querySelectorAll(".ukloni").forEach(function (b) {
       b.addEventListener("click", function () {
         if (b.dataset.potvrda !== "1") { b.dataset.potvrda = "1"; b.textContent = "Klikni još jednom da ukloniš mesec"; return; }
         procitaj(); p.moduli.splice(+b.dataset.i, 1);
         p.moduli.forEach(function (m, i) { m.rim = RIM[i] || String(i + 1); });
-        uredKutak(mesto, kopija); javi("Mesec je uklonjen. Klikni Sačuvaj Kutak da ostane tako.");
+        uredKutak(mesto, kopija); javi("Mesec je uklonjen. Klikni Sačuvaj da ostane tako.");
       });
     });
     document.getElementById("k-sacuvaj").addEventListener("click", function () {
       procitaj();
-      baza.sacuvajSadrzaj(kopija).then(function () { S = kopija; window.SOBA_SADRZAJ = S; javi("Kutak je sačuvan. Članovi odmah vide promene."); uredKutak(mesto); })
+      baza.sacuvajSadrzaj(kopija).then(function () { S = kopija; window.SOBA_SADRZAJ = S; javi("Sačuvano. Članovi odmah vide promene."); uredKutak(mesto); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano. Proveri internet i probaj ponovo.", true); });
     });
   }
@@ -2101,8 +2247,8 @@
       '<button class="cip" id="nova-ponuda">+ Nova ponuda</button></div>' +
       '<section class="ured-blok forma-ured" id="nova-forma" hidden><div class="nadnaslov">Nova ponuda</div>' +
       polje("np-naziv", "Naziv", "", "text", "Npr. Vođena fantazija: Granice") +
-      izbor("np-vrsta", "Šta prodaješ", [["snimak", "Snimak (vođena fantazija, relaksacija) · stiže u Biblioteku"], ["program", "Program sa modulima · 3 godine pristupa i 6 meseci Kutka na poklon"]], "snimak") +
-      izbor("np-slika", "Slika", SLIKE, "slike/relaksacija.jpg") +
+      izbor("np-vrsta", "Šta prodaješ", [["snimak", "Snimak (vođena fantazija, relaksacija) · stiže u Programe"], ["program", "Program sa modulima · 3 godine pristupa i 6 meseci pristupa Prostoru"]], "snimak") +
+      izbor("np-slika", "Slika", SLIKE, "slike/more/17.jpg") +
       '<button class="dugme" id="np-napravi">Napravi ponudu</button></section>' +
       '<section class="ured-blok forma-ured"><div class="nadnaslov">Prodajna stranica: ' + esc(o.naziv) + "</div>" +
       '<p class="tiho">Ovo vidi svako, i ko nije kupio. <a href="#/ponuda/' + esc(o.id) + '" target="_blank" rel="noopener">Pogledaj stranicu</a></p>' +
@@ -2112,7 +2258,7 @@
       izbor("po-slika", "Slika", SLIKE, o.slika) +
       '<label class="potvrda-red"><input type="checkbox" id="po-skrivena"' + (o.skrivena ? " checked" : "") + "> Sakrij sa stranice Pridruži se (stranica i dalje radi preko direktnog linka)</label>" +
       polje("po-kupi", "Link za kupovinu u celosti (Polar checkout link)", o.kupi, "url", "Polar → Products → Checkout Links. Dok su oba linka prazna, na dugmetu piše „Uskoro”.") +
-      polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 19 € mesečno") +
+      polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 9,99 € mesečno") +
       polje("po-kupirate", "Link za kupovinu na rate (nije obavezno)", o.kupiRate, "url") +
       polje("po-cenarate", "Cena na rate (nije obavezno)", o.cenaRate, "text", "Npr. 4 × 60 €") +
       polje("po-nacin", "Kako se plaća", o.nacin, "text") +
@@ -2306,7 +2452,7 @@
   function uredIskustvo(mesto) {
     var I = JSON.parse(JSON.stringify(iskustvo())), T = JSON.parse(JSON.stringify(testKorena()));
     var prog = S.programi.filter(function (x) { return x.id === T.program; })[0];
-    var modOpc = prog ? prog.moduli.map(function (m) { return [m.id, "Modul " + m.rim + " · " + m.naziv]; }) : [];
+    var modOpc = prog ? prog.moduli.map(function (m) { return [m.id, "Modul " + brojM(m) + " · " + m.naziv]; }) : [];
     var ponOpc = opcijePonuda();
     // Predlog koji ima samo deo naziva (npr. "vidljiv") prevedi u pravi kod, da se vidi u izboru.
     function kod(x) { return nadjiPonudu(x) || ""; }
@@ -2382,11 +2528,10 @@
     mesto.innerHTML = '<section class="ured-blok forma-ured"><div class="nadnaslov">Početna Prostora</div>' +
       polje("n-recenica", "Rečenica ispod pozdrava", n.recenica || "Ne moraš danas sve. Dovoljan je jedan deo.") +
       polje("n-poruka", "Poruka meseca", n.poruka || "", "dugo", "Vide je svi polaznici ispod pozdrava. Ostavi prazno kad ne treba.") +
-      izbor("n-slika", "Fotografija na ulazu", SLIKE, n.slikaUlaz || "slike/cvetovi.jpg") +
       '<button class="dugme" id="sacuvaj-naslovnu">Sačuvaj naslovnu</button></section>' +
       '';
     document.getElementById("sacuvaj-naslovnu").addEventListener("click", function () {
-      var v = { recenica: vr("n-recenica"), poruka: vr("n-poruka"), slikaUlaz: vr("n-slika") };
+      var v = { recenica: vr("n-recenica"), poruka: vr("n-poruka") };
       baza.sacuvajPodesavanje("naslovna", v).then(function () { PODESAVANJA.naslovna = v; javi("Naslovna je sačuvana."); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano.", true); });
     });
@@ -2400,7 +2545,7 @@
       mesto.innerHTML = '<section class="ured-blok forma-ured"><div class="nadnaslov">Nova promocija</div>' +
         polje("pr-naslov", "Naslov", "") + polje("pr-tekst", "Tekst", "", "dugo") +
         polje("pr-dugme", "Tekst na dugmetu", "Pogledaj") + polje("pr-link", "Link", "https://upoznajsebe.com/", "url", "Gde vodi dugme, npr. stranica programa ili plaćanje") +
-        izbor("pr-slika", "Fotografija", SLIKE, "slike/more.jpg") +
+        izbor("pr-slika", "Fotografija", SLIKE, "slike/more/20.jpg") +
         '<div class="dva-polja">' + polje("pr-od", "Od", d, "date") + polje("pr-do", "Do", sutra14, "date") + "</div>" +
         izbor("pr-ciljna", "Ko je vidi", ciljne, "svi") +
         '<button class="dugme" id="sacuvaj-promociju">Objavi promociju</button></section>' +
@@ -2458,7 +2603,7 @@
       polje("k-kod", "Kod koji kupac upisuje", "", "text", "Samo slova i brojevi, bez razmaka. Npr. DECEMBAR20") +
       polje("k-naziv", "Naziv za tebe (kupac ga ne vidi)", "", "text", "Npr. Decembarska akcija za Koren") +
       polje("k-procenat", "Popust u %", "20", "number") +
-      izbor("k-trajanje", "Za pretplate (Povratak sebi, Kutak) popust važi", [["once", "samo prvu uplatu"], ["repeating", "nekoliko meseci"], ["forever", "na svaku uplatu"]], "once") +
+      izbor("k-trajanje", "Za pretplate (Povratak sebi, pristup Prostoru) popust važi", [["once", "samo prvu uplatu"], ["repeating", "nekoliko meseci"], ["forever", "na svaku uplatu"]], "once") +
       polje("k-meseci", "Koliko meseci (samo ako si izabrala nekoliko meseci)", "2", "number") +
       '<fieldset class="polje-ured"><legend>Za koje programe</legend>' + PROGRAMI_SVI().map(function (p) {
         return '<label class="cek"><input type="checkbox" name="k-prog" value="' + esc(p.id) + '"> ' + esc(p.naziv) + "</label>"; }).join("") +
@@ -2526,9 +2671,8 @@
       if (!SADRZAJ_UCITAN) return pripremi().then(prikazi);
       return baza.pristup().then(function (r) { nastavi(prosiri(r)); }).catch(function () { nastavi([]); });
     }
-    if (!korisnik) { SADRZAJ_UCITAN = false; JE_UREDNIK = false; crtajBastu(); return ekranUlaz(); }
+    if (!korisnik) { SADRZAJ_UCITAN = false; JE_UREDNIK = false; return ekranUlaz(); }
     if (!SADRZAJ_UCITAN) return pripremi().then(prikazi);
-    crtajBastu();
     // Upitnik: dok se proverava ili dok je na ekranu, ništa drugo ne sme da ga prekrije
     // (posle ulaska preko linka Supabase pozove prikazi više puta zaredom).
     if (UPITNIK_STANJE === "provera" || UPITNIK_STANJE === "prikazan") return;
@@ -2545,15 +2689,16 @@
       ZBUN_STANJE = "prikazan";
       return ekranZbunUvod(function () { ZBUN_STANJE = "gotovo"; location.hash = "#/"; prikazi(); });
     }
+    if (MUZIKA.ima && MUZIKA.izbor === null && !JE_UREDNIK && !/^#\/(uredjivanje|zbun)/.test(location.hash)) return ekranMuzika(prikazi);
     var delovi = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
     window.scrollTo(0, 0);
     if (delovi[0] === "zbun" && delovi[1] === "novi") {
       var z0 = LICNO.zbun, d0 = z0 && z0.poslednji ? danaOd(z0.poslednji) : null;
-      if (d0 == null || d0 >= ZBUN_PONOVO_DANA || JE_UREDNIK) { ZBUN_STANJE = "prikazan"; return ekranZbunUvod(function () { ZBUN_STANJE = "gotovo"; location.hash = "#/basta"; prikazi(); }, true); }
-      location.hash = "#/basta"; return;
+      if (d0 == null || d0 >= ZBUN_PONOVO_DANA || JE_UREDNIK) { ZBUN_STANJE = "prikazan"; return ekranZbunUvod(function () { ZBUN_STANJE = "gotovo"; location.hash = "#/dnevnik"; prikazi(); }, true); }
+      location.hash = "#/dnevnik"; return;
     }
     if (delovi[0] === "uredjivanje") return JE_UREDNIK ? ekranUredjivanje(delovi[1] || "pregled") : (location.hash = "#/");
-    if (delovi[0] === "dnevnik") return baza.dnevnik().then(function (s) { ekranDnevnik(s, delovi[1]); }).catch(greska);
+    if (delovi[0] === "dnevnik") return Promise.all([baza.dnevnik(), baza.pristup(), baza.napredak()]).then(function (r) { ekranDnevnik(r[0], delovi[1]); dnevnikLicno(prosiri(r[1]), r[2]); }).catch(greska);
     Promise.all([baza.pristup(), baza.napredak()]).then(function (r) {
       var pristup = prosiri(r[0]), napredak = r[1];
       if (delovi[0] === "program") { var p = program(delovi[1]); return p ? ekranProgram(p, pristup, napredak) : ekranSoba(pristup, napredak); }
@@ -2562,6 +2707,7 @@
         return m ? ekranModul(pp, m, pristup, napredak) : ekranSoba(pristup, napredak);
       }
       if (delovi[0] === "test-korena") return delovi[1] === "rezultat" ? ekranRezultatKorena(pristup) : ekranTestKorena(pristup);
+      if (delovi[0] === "programi" || (delovi[0] === "biblioteka" && !delovi[1])) return ekranProgrami(pristup, napredak);
       if (delovi[0] === "biblioteka") return ekranBiblioteka(pristup, delovi[1]);
       if (delovi[0] === "basta") return ekranBasta(pristup, napredak);
       if (delovi[0] === "citanje") return ekranCitanje(pristup, delovi[1]);
@@ -2570,16 +2716,17 @@
   }
 
   function pripremi() {
-    return baza.podesavanja().then(function (p) { PODESAVANJA = p || {}; }).catch(function () {})
+    return baza.podesavanja().then(function (p) { PODESAVANJA = osveziPodesavanja(p); }).catch(function () {})
       .then(function () {
         if (!korisnik || SADRZAJ_UCITAN) return;
         return Promise.all([baza.jeUrednik(), baza.ucitajSadrzaj()]).then(function (r) {
-          JE_UREDNIK = r[0]; if (r[1] && r[1].programi) { S = dopuni(r[1]); window.SOBA_SADRZAJ = S; }
+          JE_UREDNIK = r[0]; if (r[1] && r[1].programi) { S = dopuni(osveziSadrzaj(r[1])); window.SOBA_SADRZAJ = S; }
           SADRZAJ_UCITAN = true;
         }).catch(function (e) { console.error(e); SADRZAJ_UCITAN = true; }).then(ucitajLicno);
       });
   }
 
   window.addEventListener("hashchange", prikazi);
-  baza.init().then(pripremi).then(prikazi).catch(greska);
+  // Prvo proveri da li muzika postoji, da bi izbor muzike mogao da se pojavi već na prvom ekranu.
+  Promise.all([baza.init(), muzikaProvera()]).then(function (r) { return r[0]; }).then(pripremi).then(prikazi).catch(greska);
 })();
