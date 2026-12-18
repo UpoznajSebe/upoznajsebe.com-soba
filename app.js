@@ -751,8 +751,8 @@
   function ekranUlaz(poruka) {
     var o = ponudaZa("mesecna-soba") || {}, cena = String(o.cena || "").replace(/\s*meseč\S*/i, "").trim();
     app.innerHTML = '<main class="ekran ulaz2 bez-menija">' + demoTraka() +
-      '<div class="ulaz-vrh"><div class="okvir ulaz-red"><span class="logo">Upoznaj Sebe</span><button class="dugme obrub ulaz-prijava" type="button" id="idi-prijava">Prijavi se</button></div>' +
-      '<div class="okvir ulaz-naslov"><h1>Uđi u<br><em>Prostor.</em></h1><p>' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenicaUlaz) || "Mesto na koje dolaziš kad hoćeš da razumeš odakle ti ono što danas osećaš.") + "</p></div>" + '<div class="more-slika" id="ulaz-more" style="background-image:url(slike/more/03.jpg)"></div>' + "</div>" +
+      '<div class="ulaz-vrh ulaz-puna" style="background-image:url(slike/more/03.jpg)"><div class="okvir ulaz-red"><span class="logo">Upoznaj Sebe</span><button class="dugme obrub ulaz-prijava" type="button" id="idi-prijava">Prijavi se</button></div>' +
+      '<div class="okvir ulaz-naslov"><h1>Uđi u<br><em>Prostor.</em></h1><p>' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenicaUlaz) || "Mesto na koje dolaziš kad hoćeš da razumeš odakle ti ono što danas osećaš.") + "</p></div>" + "</div>" +
       (poruka ? '<div class="okvir"><div class="poruka poruka-gore" role="status">' + poruka + "</div></div>" : "") +
       (o.skrivena ? "" : '<section class="kartica ulaz-cena" aria-label="Pristup Prostoru"><div class="red-cena"><span><span class="nadnaslov">Pristup Prostoru</span><span class="cena-broj">' + esc(cena) + '</span></span><span class="tiho">mesečno<br>otkažeš kad hoćeš</span></div>' +
         '<a class="dugme strela" href="' + esc(o.kupi || "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi i relaksacije</a></section>') +
@@ -944,7 +944,8 @@
   // Ime "Kutak" više ne postoji: pristup je Prostor. Važi i za tekstove sačuvane ranije u Uređivanju.
   function bezKutka(t) {
     return String(t == null ? "" : t).replace(/Kutak za čitanje/g, "Tekstovi").replace(/6 meseci pristupa Prostoru/g, "6 meseci pristupa Prostoru").replace(/6 meseci Kutka/g, "6 meseci pristupa Prostoru")
-      .replace(/članov(e|i|a|ima) Kutka/g, "članov$1 Prostora").replace(/Kutak/g, "Prostor").replace(/Kutka/g, "Prostora").replace(/Kutkom/g, "Prostorom").replace(/Kutku/g, "Prostoru");
+      .replace(/članov(e|i|a|ima) Kutka/g, "članov$1 Prostora").replace(/Kutak/g, "Prostor").replace(/Kutka/g, "Prostora").replace(/Kutkom/g, "Prostorom").replace(/Kutku/g, "Prostoru")
+      .replace(/\b19\s?(€|eur\b|EUR\b)(\s*(mesečno|mesečna|mesečne|na mesec|\/\s*mes))/g, "9,99 €$2");
   }
   function osvezi(o) {
     if (typeof o === "string") return /^(https?:|fajl:|slike\/|#)/.test(o) ? o : bezKutka(o);
@@ -960,7 +961,7 @@
   }
   function osveziPodesavanja(p) {
     p = osvezi(p || {});
-    Object.keys(p.ponuda || {}).forEach(function (id) { var o = p.ponuda[id]; if (o && o.slika) o.slika = novaSlika(o.slika, id); if (o && id === "mesecna-soba" && o.naziv === "Prostor") o.naziv = "Pristup Prostoru"; });
+    Object.keys(p.ponuda || {}).forEach(function (id) { var o = p.ponuda[id]; if (o && o.slika) o.slika = novaSlika(o.slika, id); if (o && id === "mesecna-soba" && o.naziv === "Prostor") o.naziv = "Pristup Prostoru"; if (o && id === "mesecna-soba" && /^\s*19\b/.test(String(o.cena || ""))) o.cena = "9,99 € mesečno"; });
     return p;
   }
   var RUZE_KOREN = ["02", "04", "11", "05", "16", "15", "10", "06", "12"], RUZE_RED = ["02", "10", "18", "14", "04", "05", "15", "09", "11", "06", "17", "08", "20", "19", "07"];

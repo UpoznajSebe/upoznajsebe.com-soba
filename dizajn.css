@@ -227,3 +227,18 @@ label.oznaka,.oznaka{font-size:15px;letter-spacing:0;text-transform:none}
 .vrh-talasi{position:relative;height:300px;border-radius:0 0 0 80px;overflow:hidden;background:#EADFD2}.vrh-talasi .krug-dugme{position:absolute;top:20px;left:22px}
 .talasi-krug{width:260px;height:260px;border-radius:50%;overflow:hidden;box-shadow:var(--senka)}
 @media (min-width:960px){.biblioteka .vrh-talasi{margin:0 -56px;max-width:none;height:360px;border-radius:0 0 0 90px}.biblioteka .vrh-talasi .krug-dugme{left:56px;top:28px}}
+
+/* ulaz: slika mora preko celog ekrana, tekst belim (18. 12.) */
+.ulaz2 .ulaz-vrh.ulaz-puna{position:relative;width:100vw;max-width:none!important;margin-left:calc(50% - 50vw);min-height:100vh;min-height:100svh;display:flex;flex-direction:column;background-size:cover;background-position:50% 60%;background-color:#9E7F70}
+.ulaz-puna::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(84,62,52,.40) 0%,rgba(110,84,72,.12) 34%,rgba(104,78,66,.50) 70%,rgba(88,64,54,.78) 100%);pointer-events:none}
+.ulaz-puna>.okvir{position:relative;z-index:2;width:100%;max-width:1040px;margin-left:auto!important;margin-right:auto;padding-left:22px!important;padding-right:22px!important;box-sizing:border-box}
+.ulaz-puna .logo,.ulaz-puna h1,.ulaz-puna h1 em,.ulaz-puna p{color:#fff!important}
+.ulaz-puna h1,.ulaz-puna p{text-shadow:0 2px 22px rgba(50,36,30,.35)}
+.ulaz-puna .ulaz-naslov{margin-top:auto;padding-top:40px;padding-bottom:140px}
+.ulaz-puna .ulaz-prijava{background:rgba(255,255,255,.14)!important;color:#fff!important;border:1.5px solid rgba(255,255,255,.85)!important;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.ulaz2 .ulaz-cena{margin-top:-100px}
+@media (min-width:960px){
+  .ulaz-puna>.okvir{padding-left:0!important;padding-right:0!important}
+  .ulaz-puna .ulaz-naslov{padding-bottom:170px}
+  .ulaz2 .ulaz-cena{margin-top:-120px!important}
+}
