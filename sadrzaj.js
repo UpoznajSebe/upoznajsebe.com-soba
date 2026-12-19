@@ -27,11 +27,11 @@ window.SOBA_SADRZAJ = {
           pismo: "", zadatak: "Pitaj nekoga iz porodice kakav si bio kao beba i šta se tada dešavalo u kući. Ako nemaš koga da pitaš, zapiši šta zamišljaš.",
           trebalo: "Neko ko je miran umesto tebe, dok ti ne naučiš.", recenica: "Tu sam. Ne moraš ništa da uradiš." },
         { id: "03", rim: "III", naziv: "Prvi koraci", podnaslov: "Zašto ti je teško da počneš baš ono što želiš", vimeo: "", trajanje: "",
-          pismo: "Ovaj modul je o detetu koje je htelo da dira, otvara i pita, a čulo je „ne diraj”, „sedi mirno”, „pazi da ne polomiš”. Gledaj ga kad imaš pola sata samo za sebe, ne usput.",
+          pismo: "Ovaj modul je o detetu koje je htelo da dira, otvara i pita, a čulo je „ne diraj“, „sedi mirno“, „pazi da ne polomiš“. Gledaj ga kad imaš pola sata samo za sebe, ne usput.",
           zadatak: "Izaberi jednu malu stvar koju odlažeš. Uradi samo prvi korak, ne celu stvar. Zapiši šta je telo radilo pre, tokom i posle.",
           trebalo: "Da neko kaže: idi, probaj, tu sam ako padneš.", recenica: "Smem da probam i da se vratim." },
-        { id: "04", rim: "IV", naziv: "Prvo „ne”", podnaslov: "Ljutnja, neslaganje i cena odvajanja", vimeo: "", trajanje: "",
-          pismo: "", zadatak: "Ove nedelje izgovori jedno malo „ne”. Odbij poziv, uslugu ili kafu. Zapiši šta se desilo u tebi, a šta se zaista desilo spolja.",
+        { id: "04", rim: "IV", naziv: "Prvo „ne“", podnaslov: "Ljutnja, neslaganje i cena odvajanja", vimeo: "", trajanje: "",
+          pismo: "", zadatak: "Ove nedelje izgovori jedno malo „ne“. Odbij poziv, uslugu ili kafu. Zapiši šta se desilo u tebi, a šta se zaista desilo spolja.",
           trebalo: "Da neko izdrži tvoju ljutnju i ostane tu.", recenica: "Mogu da se ne slažem, i da me i dalje vole." },
         { id: "05", rim: "V", naziv: "Mašta koja plaši", podnaslov: "Um koji unapred odigra najgori scenario", vimeo: "", trajanje: "",
           pismo: "", zadatak: "Kad se javi najgori scenario, zapiši ga do kraja. Ispod njega napiši još dva ishoda: jedan sasvim običan i jedan dobar.",
@@ -75,7 +75,7 @@ window.SOBA_SADRZAJ = {
       ],
     },
     {
-      // Članstvo: svakog meseca jedan video i tekstovi. Povratak sebi uključuje ovu prostoriju.
+      // Članstvo: svakog meseca jedan video i tekstovi, uz sve relaksacije iz Biblioteke.
       id: "mesecna-soba",
       tip: "clanstvo",
       naziv: "Pristup Prostoru",
@@ -94,11 +94,11 @@ window.SOBA_SADRZAJ = {
   // Prodajne stranice (javne, i za one koji još nisu kupili). Sve se menja u Uređivanje → Ponuda.
   ponuda: {
     "mesecna-soba": {
-      cena: "9,99 € mesečno", nacin: "Mesečni pristup. Otkazuješ kad želiš.",
-      podnaslov: "Jedan video mesečno i tekstovi koje čitaš svojim tempom",
+      cena: "19 € mesečno", nacin: "Mesečni pristup. Otkazuješ kad želiš.",
+      podnaslov: "Video meseca, tekstovi i sve relaksacije",
       zaKoga: "Za tebe ako želiš da redovno budeš uz sebe, malo po malo, bez velikog programa. Ako ti prija da jednom mesečno sedneš, pogledaš, pročitaš i zapišeš šta se u tebi pomerilo.",
-      opis: "Svakog meseca u Prostor stižu novi video i tekstovi u kojima korak po korak razlažemo priče koje nosimo iz detinjstva: šta smo tada zaključili o sebi i kako to danas živimo.",
-      dobijas: "Novi video svakog meseca\nTekstovi uz svaki video\nVežba za taj mesec\nMoj dnevnik, prostor samo za tebe",
+      opis: "Svakog meseca u Prostor stižu novi video i tekstovi u kojima korak po korak razlažemo priče koje nosimo iz detinjstva: šta smo tada zaključili o sebi i kako to danas živimo. Dok si član, otvorene su ti i sve relaksacije: za san i opuštanje, za rad sa telom, za rad sa novcem i za rad na vidljivosti.",
+      dobijas: "Novi video svakog meseca\nTekstovi uz svaki video\nVežba za taj mesec\nSve relaksacije, dok si član\nMoj dnevnik, prostor samo za tebe",
       kupi: "", cenaRate: "", kupiRate: "",
     },
     koren: {
@@ -110,24 +110,20 @@ window.SOBA_SADRZAJ = {
       kupi: "", kupiRate: "",
     },
     povratak: {
-      cena: "299 €", cenaRate: "8 × 40 €", nacin: "Program je tvoj 3 godine. Uz program dobijaš 6 meseci pristupa Prostoru.",
+      cena: "40 € mesečno", cenaRate: "", nacin: "Plaćaš 8 meseci po 40 €, a sa svakom uplatom otvara se novi modul. Upis je otvoren u januaru i julu. Uz program dobijaš 6 meseci pristupa Prostoru.",
       podnaslov: "Rad sa detetom koje si bio",
       zaKoga: "Za tebe ako znaš da budeš dobar, koristan i jak, a ne znaš šta tebi treba. Ako se u vezama prilagođavaš dok ne nestaneš, pa se onda ljutiš na sebe.",
-      opis: "Osam modula, uz svaki vođena fantazija i radna sveska. Polako upoznaješ dete koje si bio i učiš da budeš uz njega. Kad platiš odjednom, odmah dobijaš ceo program. Na rate se otvara jedan modul sa svakom ratom.",
-      dobijas: "8 video modula\n8 vođenih fantazija\n8 radnih sveski\n6 meseci pristupa Prostoru\nPristup 3 godine",
+      opis: "Osam modula, uz svaki vođena fantazija i radna sveska. Polako upoznaješ dete koje si bio i učiš da budeš uz njega. Sa svakom mesečnom uplatom otvara se jedan modul.",
+      dobijas: "8 video modula\n8 vođenih fantazija\n8 radnih svesaka\n6 meseci pristupa Prostoru\nPristup 3 godine",
       kupi: "", kupiRate: "",
     },
-    "relaksacija-novac": {
-      cena: "39 €", nacin: "Jednokratno. Slušaš kad god ti treba.",
-      podnaslov: "Vođena fantazija o novcu i primanju",
-      zaKoga: "Za tebe ako ti se grlo stegne kad treba da kažeš cenu. Ako lako daješ, a teško primaš, i novac ti ode čim stigne.",
-      opis: "Vođena fantazija kroz koju vidiš šta ti je o novcu rečeno dok si bio mali i kako to danas utiče na to koliko sebi dozvoljavaš.",
-      dobijas: "Vođena fantazija u Programima\nSlušaš je kad god ti treba",
-      kupi: "", cenaRate: "", kupiRate: "",
-    },
   },
+  // Relaksacije (snimak čiji je "program" njegov sopstveni kod) otvorene su svim članovima Prostora.
   biblioteka: [
-    { id: "relaksacija-novac", program: "relaksacija-novac", naziv: "Relaksacija za rad sa novcem", opis: "Vođena fantazija", vimeo: "", slika: "slike/more/05.jpg" },
+    { id: "relaksacija-za-san-i-opustanje", program: "relaksacija-za-san-i-opustanje", naziv: "Relaksacija za san i opuštanje", opis: "Za veče kad legneš, a misli ne staju", vimeo: "", slika: "slike/more/16.jpg" },
+    { id: "relaksacija-za-rad-sa-telom", program: "relaksacija-za-rad-sa-telom", naziv: "Relaksacija za rad sa telom", opis: "Za trenutke kad ti je svega previše", vimeo: "", slika: "slike/more/18.jpg" },
+    { id: "relaksacija-novac", program: "relaksacija-novac", naziv: "Relaksacija za rad sa novcem", opis: "Kad ti se grlo stegne dok govoriš cenu", vimeo: "", slika: "slike/more/05.jpg" },
+    { id: "relaksacija-za-rad-na-vidljivosti", program: "relaksacija-za-rad-na-vidljivosti", naziv: "Relaksacija za rad na vidljivosti", opis: "Kad treba da te vide, a ti bi da nestaneš", vimeo: "", slika: "slike/more/09.jpg" },
     { id: "relaksacija-koren", program: "koren", naziv: "Vođena relaksacija", opis: "Koren anksioznosti · 18 min", vimeo: "", slika: "slike/more/01.jpg" },
   ],
 };

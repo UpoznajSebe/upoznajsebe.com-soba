@@ -13,12 +13,26 @@
       if (!x) s.programi.push(JSON.parse(JSON.stringify(p)));
       else { x.tip = p.tip; x.mesecno = p.mesecno; } // pravila programa uvek iz sadrzaj.js
     });
+    // Relaksacije iz sadrzaj.js koje sačuvana Biblioteka još nema se dodaju na kraj.
+    s.biblioteka = s.biblioteka || [];
+    (OSNOVNI.biblioteka || []).forEach(function (b) {
+      if (!s.biblioteka.some(function (y) { return y.id === b.id || (b.program !== "koren" && y.program === b.program); })) s.biblioteka.push(JSON.parse(JSON.stringify(b)));
+    });
     return s;
   }
-  // Ko ima Povratak sebi, ima i Kutak.
   var PRISTUP_INFO = {};
-  // Kutak uz Koren i Povratak sebi stiže kao poseban red u bazi (6 meseci), pa ovde nema dodatnih pravila.
-  function prosiri(pristup) { return (pristup || []).slice(); }
+  // Pristup Prostoru uz Koren i Povratak sebi stiže kao poseban red u bazi (6 meseci).
+  // Relaksacije su deo Prostora: ko ima pristup Prostoru, ima i sve relaksacije.
+  // Ko je relaksaciju ranije kupio posebno, zadržava je i bez Prostora.
+  function jeRelaksacija(id) {
+    id = String(id || ""); if (!id || id === "mesecna-soba") return false;
+    return /^relaksacija-/.test(id) || (S.biblioteka || []).some(function (b) { return b.id === id && b.program === id; });
+  }
+  function prosiri(pristup) {
+    var l = (pristup || []).slice();
+    if (l.indexOf("mesecna-soba") >= 0) (S.biblioteka || []).forEach(function (b) { if (jeRelaksacija(b.program) && l.indexOf(b.program) < 0) l.push(b.program); });
+    return l;
+  }
   // Uplata u celosti: sve je otvoreno. Na rate: deo modula za svaku ratu (Koren 4 rate: 3, 5, 7, 9 modula).
   // Ručno dodat polaznik bez broja rata: broj uplata = broj otvorenih modula.
   function otvoreno(p) {
@@ -104,7 +118,7 @@
   var DANI = ["Nedelja", "Ponedeljak", "Utorak", "Sreda", "Četvrtak", "Petak", "Subota"];
   var MESECI = ["januar", "februar", "mart", "april", "maj", "jun", "jul", "avgust", "septembar", "oktobar", "novembar", "decembar"];
   function lepDatum(iso) { var p = iso.split("-"); var d = new Date(+p[0], +p[1] - 1, +p[2]); return DANI[d.getDay()] + ", " + d.getDate() + ". " + MESECI[d.getMonth()]; }
-  function pozdrav() { var h = new Date().getHours(); return h < 11 ? "jutro" : h < 18 ? "dan" : "veče"; }
+  function pozdrav() { var h = new Date().getHours(); return h < 11 ? "Dobro jutro" : h < 18 ? "Dobar dan" : "Dobro veče"; }
   function vreme(s) { s = Math.floor(s || 0); return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); }
   var IKONA = {
     soba: '<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>',
@@ -456,23 +470,23 @@
       recenica: "Smem da probam i da se vratim.",
       tvrdnje: ["Ono što zaista želim ostavljam za sutra.", "Pred novi početak telo mi je teško, kao da mi treba sila da se pomerim.", "Biram poznato, iako mi ne prija, jer me novo plaši."] },
     { id: "nesl", naziv: "Koren neslaganja", modul: "04", preporuka: "relaksacija-za-rad-na-vidljivosti",
-      opis: "Najjače se javlja deo tebe iz vremena prvog „ne”. Kad si se kao malo dete ljutio ili protivio, to je koštalo: ćutanjem, uvredom ili povlačenjem. Zaključio si da je bezbednije da pristaneš, pa danas kažeš „da” kad misliš „ne”, a ljutnja ostaje u telu.",
-      saveti: ["Dok gledaš, primeti gde u telu osetiš ljutnju: vilica, stomak, glava.", "Seti se šta se kod vas dešavalo posle svađe. Ko je ćutao i koliko dugo.", "Zadatak sa jednim malim „ne” je za tebe najvažniji u celom programu."],
-      recenica: "Mogu da se ne slažem, i da me i dalje vole.",
-      tvrdnje: ["Kažem „da” kad mislim „ne”.", "Kad je neko nezadovoljan mnome, ne mogu da se smirim dok se to ne popravi.", "Ljutnju progutam, pa me zaboli glava ili stomak."] },
+      opis: "Najjače se javlja deo tebe iz vremena prvog „ne“. Kad si se kao malo dete ljutio ili protivio, to je koštalo: ćutanjem, uvredom ili povlačenjem. Zaključio si da je bezbednije da pristaneš, pa danas kažeš „da“ kad misliš „ne“, a ljutnja ostaje u telu.",
+      saveti: ["Dok gledaš, primeti gde u telu osetiš ljutnju: vilica, stomak, glava.", "Seti se šta se kod vas dešavalo posle svađe. Ko je ćutao i koliko dugo.", "Zadatak sa jednim malim „ne“ je za tebe najvažniji u celom programu."],
+      recenica: "Mogu da se ne slažem i da me i dalje vole.",
+      tvrdnje: ["Kažem „da“ kad mislim „ne“.", "Kad je neko nezadovoljan mnome, ne mogu da se smirim dok se to ne popravi.", "Ljutnju progutam, pa me zaboli glava ili stomak."] },
     { id: "snag", naziv: "Koren sopstvene snage", modul: "05", preporuka: "mesecna-soba",
       opis: "Najjače se javlja deo tebe iz vremena kad je mašta bila najjača. Strah tada nije imao kome da se preda, pa je mašta naučila da unapred gradi najgore, da bi dete bilo spremno. Danas za deset minuta kašnjenja odigraš ceo katastrofični film.",
       saveti: ["Primeti da li si se u detinjstvu osećao krivim za stvari koje nisu bile tvoje.", "Obrati pažnju na deo o tome šta su odrasli radili sa tvojim strahovima.", "U zadatku ne preskači dobar ishod. Upravo njega tvoja mašta ne ume da napiše."],
       recenica: "Hajde da pogledamo zajedno.",
-      tvrdnje: ["Kad neko kasni ili se ne javlja, u glavi već vidim najgori ishod.", "Pitanja „šta ako” se vrte i kad znam da je sve u redu.", "Kad nešto krene loše, prvo pomislim da sam ja kriv."] },
+      tvrdnje: ["Kad neko kasni ili se ne javlja, u glavi već vidim najgori ishod.", "Pitanja „šta ako“ se vrte i kad znam da je sve u redu.", "Kad nešto krene loše, prvo pomislim da sam ja kriv."] },
     { id: "gres", naziv: "Koren greške", modul: "06", preporuka: "relaksacija-za-rad-na-vidljivosti",
       opis: "Najjače se javlja deo tebe iz školskih godina. Pažnja i toplina su tada najčešće stizale uz uspeh, a greška je donosila stid. Zaključio si da vrediš koliko postigneš. Zato posle uspeha osećaš olakšanje umesto radosti, a odmor ti je sumnjiv.",
       saveti: ["Zapiši doslovno reči koje čuješ u glavi posle greške i seti se čije su.", "Primeti šta se u tebi dešava dok gledaš scenu sa četvorkom iz matematike.", "Popodne bez ičeg korisnog biće ti teže nego što misliš. To je znak da je zadatak pogodio pravo mesto."],
       recenica: "Vredan sam i kad ništa ne uradim.",
       tvrdnje: ["Posle uspeha osećam olakšanje, a ne radost.", "Posle greške mi je glas u glavi strog, stroži od bilo koga oko mene.", "Kad se odmaram, osećam da nešto propuštam."] },
     { id: "prip", naziv: "Koren pripadanja", modul: "07", preporuka: "relaksacija-novac",
-      opis: "Najjače se javlja deo tebe iz tinejdžerskih godina. Kući je tada trebala tvoja snaga, pa si brinuo o drugima umesto da odrastaš. Odlazak od kuće nosi krivicu, a briga o drugima postala je način da pripadaš.",
-      saveti: ["Dok gledaš, napravi spisak svega što si u tim godinama radio, a nije bio tvoj posao.", "Primeti krivicu koja se javi kad zamisliš da kažeš porodici „ne mogu”.", "Pismo tinejdžeru sa fotografije piši polako, u više navrata ako treba."],
+      opis: "Najjače se javlja deo tebe iz tinejdžerskih godina. Kući je tada bila potrebna tvoja snaga, pa si brinuo o drugima umesto da odrastaš. Odlazak od kuće nosi krivicu, a briga o drugima postala je način da pripadaš.",
+      saveti: ["Dok gledaš, napravi spisak svega što si u tim godinama radio, a nije bio tvoj posao.", "Primeti krivicu koja se javi kad zamisliš da kažeš porodici „ne mogu“.", "Pismo tinejdžeru sa fotografije piši polako, u više navrata ako treba."],
       recenica: "Smem da odem i da i dalje pripadam.",
       tvrdnje: ["Lakše mi je da brinem o drugima nego da neko brine o meni.", "Posle posete roditeljima danima sam iscrpljen.", "Osećam krivicu kad je meni dobro, a mojima nije."] },
     { id: "blis", naziv: "Koren bliskosti", modul: "08", preporuka: "mesecna-soba",
@@ -494,7 +508,7 @@
   function korenPo(id) { return testKorena().koreni.filter(function (r) { return r.id === id; })[0]; }
   // Ponuda po kodu, a ako kod ne postoji, po delu naziva (npr. "vidljiv").
   function nadjiPonudu(x) {
-    if (!x) return null; if (ponudaZa(x)) return x;
+    if (!x) return null; if (jeRelaksacija(x)) return "mesecna-soba"; if (ponudaZa(x)) return x;
     var l = String(x).toLowerCase();
     return redosledPonude().filter(function (id) { var o = ponudaZa(id); return o && String(o.naziv).toLowerCase().indexOf(l) >= 0; })[0] || null;
   }
@@ -508,7 +522,7 @@
   function karticaSecanja(s, uDnevniku) {
     if (!s) return "";
     return '<section class="secanje" aria-label="Iz tvog dnevnika"><div class="nadnaslov">Iz tvog dnevnika</div>' +
-      '<p class="tiho">Pre ' + daniOd(s.datum) + " dana si zapisao:</p><blockquote>„" + esc(skrati(s.tekst, 220)) + '”</blockquote>' +
+      '<p class="tiho">Pre ' + daniOd(s.datum) + " dana si zapisao:</p><blockquote>„" + esc(skrati(s.tekst, 220)) + '“</blockquote>' +
       '<p class="tekst" style="font-family:var(--serif);font-style:italic;font-size:20px;color:var(--pl)">Šta je danas drugačije?</p>' +
       (uDnevniku ? '<button class="malo-dugme unos" data-id="' + esc(s.id) + '" style="color:var(--pl);align-self:flex-start">Otvori tu stranicu</button>' : '<a class="malo-dugme" href="#/dnevnik" style="color:var(--pl);align-self:flex-start">Zapiši u dnevnik →</a>') + "</section>";
   }
@@ -624,7 +638,7 @@
     var h = '<main class="ekran test">' + demoTraka() + '<div class="okvir pozdrav"><a class="malo-dugme" href="#/program/' + p.id + '">← ' + esc(p.naziv) + "</a>" +
       '<div class="nadnaslov">' + (max <= 2 ? "Najizraženiji, ali blago" : "Tvoj najglasniji koren") + "</div><h1>" + esc(lead.naziv) + "</h1>" +
       (m ? '<p class="tiho" style="letter-spacing:.2em;text-transform:uppercase;font-size:11px;color:var(--go)">Modul ' + esc(brojM(m)) + " · " + esc(m.naziv) + "</p>" : "") +
-      '<p class="tekst">' + esc(lead.opis) + "</p>" + (lead.recenica ? '<p class="recenica-velika">„' + esc(lead.recenica) + "”</p>" : "") + "</div>";
+      '<p class="tekst">' + esc(lead.opis) + "</p>" + (lead.recenica ? '<p class="recenica-velika">„' + esc(lead.recenica) + "“</p>" : "") + "</div>";
     if (max <= 2) h += '<div class="okvir"><p class="poruka-meseca">Nijedan koren se kod tebe trenutno ne javlja jako. Gledaj module redom i u dnevnik upisuj trenutke kad telo ipak odreaguje. Često se koren pokaže tek kad scena iz modula pogodi pravo mesto.</p></div>';
     else if (izj.length > 1) h += '<div class="okvir"><p class="poruka-meseca">Kod tebe su podjednako glasni: ' + izj.map(function (x) { return x.r.naziv; }).join(" i ") + ". To se često dešava, jer se periodi odrastanja nastavljaju jedan na drugi. Kreni od ranijeg, jer kasniji koren obično raste iz njega.</p></div>";
     h += '<section class="okvir blok"><div class="nadnaslov">Na šta da obratiš pažnju dok gledaš</div><ul class="lista-saveta">' +
@@ -653,7 +667,7 @@
     if (sve && (LICNO.testovi || []).length < 2) return '<section class="okvir test-poziv"><div class="nadnaslov">Prošao si ceo program</div><h3>Uradi test još jednom</h3>' +
       '<p class="tekst">Uporedi sa prvim rezultatom, koren po koren. Promena se često vidi tek kad se stavi jedno pored drugog.</p><a class="dugme obrub" href="#/test-korena">Ponovi test</a></section>';
     return '<a class="okvir test-poziv mali" href="#/test-korena/rezultat"><span class="nadnaslov">Tvoj koren</span><span class="ime">' + esc(r ? r.naziv : "") + (m ? " · Modul " + esc(brojM(m)) : "") + "</span>" +
-      (r && r.recenica ? '<span class="tiho" style="font-family:var(--serif);font-style:italic;font-size:18px;color:var(--pl)">„' + esc(r.recenica) + "”</span>" : "") + "</a>";
+      (r && r.recenica ? '<span class="tiho" style="font-family:var(--serif);font-style:italic;font-size:18px;color:var(--pl)">„' + esc(r.recenica) + "“</span>" : "") + "</a>";
   }
   function tvojModul(p, m) {
     var T = testKorena(); if (p.id !== T.program || !LICNO.test) return null;
@@ -677,12 +691,12 @@
 
   /* ---------- prodajne stranice: uvod, utisci, česta pitanja ---------- */
   var UTISCI_OSNOVNI = [
-    "„Skoro vantelesno iskustvo, jako emotivno, ali i pozitivno. Nakon radionice sam se osećala otvorenije i bliže samoj sebi. Mogla sam razumeti bolje i sebe sada, a i moje roditelje u prošlosti.”\n- Polaznica radionice",
-    "„Nisam znala da dete doživi ogroman strah u periodu simbioze kada je samo. Ja nisam nikada bila sama, ali Milica je osvestila da je osoba od poverenja ona koja čuva taj mir kod deteta. A onda sam shvatila da sam zaista bila sama, iako nisam.”\n- Polaznica radionice",
-    "„Činjenica da su 4 sata prošla ekstra brzo govori sve. Sve je kako treba: interaktivno je, zanimljivo, edukativno.”\n- Polaznik radionice",
-    "„Pogodilo me je gotovo sve što su moji saučesnici podelili o sebi. Bilo je jako lepo, intimno i bezbedno.”\n- Polaznica radionice",
-    "„Konačno sam osvestio neke stvari i sve što sam mislio je realno.”\n- Polaznik radionice",
-    "„Njen pristup je odličan i vidi se da radi profesionalno i iskustveno.”\n- Polaznik radionice"
+    "„Skoro vantelesno iskustvo, jako emotivno, ali i pozitivno. Nakon radionice sam se osećala otvorenije i bliže samoj sebi. Mogla sam razumeti bolje i sebe sada, a i moje roditelje u prošlosti.“\n- Polaznica radionice",
+    "„Nisam znala da dete doživi ogroman strah u periodu simbioze kada je samo. Ja nisam nikada bila sama, ali Milica je osvestila da je osoba od poverenja ona koja čuva taj mir kod deteta. A onda sam shvatila da sam zaista bila sama, iako nisam.“\n- Polaznica radionice",
+    "„Činjenica da su 4 sata prošla ekstra brzo govori sve. Sve je kako treba: interaktivno je, zanimljivo, edukativno.“\n- Polaznik radionice",
+    "„Pogodilo me je gotovo sve što su moji saučesnici podelili o sebi. Bilo je jako lepo, intimno i bezbedno.“\n- Polaznica radionice",
+    "„Konačno sam osvestio neke stvari i sve što sam mislio je realno.“\n- Polaznik radionice",
+    "„Njen pristup je odličan i vidi se da radi profesionalno i iskustveno.“\n- Polaznik radionice"
   ].join("\n\n");
   var PITANJA_OSNOVNA = {
     koren: [
@@ -755,13 +769,13 @@
       '<div class="okvir ulaz-naslov"><h1>Uđi u<br><em>Prostor.</em></h1><p>' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenicaUlaz) || "Mesto na koje dolaziš kad hoćeš da razumeš odakle ti ono što danas osećaš.") + "</p></div>" + "</div>" +
       (poruka ? '<div class="okvir"><div class="poruka poruka-gore" role="status">' + poruka + "</div></div>" : "") +
       (o.skrivena ? "" : '<section class="kartica ulaz-cena" aria-label="Pristup Prostoru"><div class="red-cena"><span><span class="nadnaslov">Pristup Prostoru</span><span class="cena-broj">' + esc(cena) + '</span></span><span class="tiho">mesečno<br>otkažeš kad hoćeš</span></div>' +
-        '<a class="dugme strela" href="' + esc(o.kupi || "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi i relaksacije</a></section>') +
+        '<a class="dugme strela" href="' + esc(o.kupi || "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi</a></section>') +
       '<section class="okvir ulaz-blok"><h2>Kako ulaziš</h2><div class="koraci">' +
       [["kart", "Platiš karticom", "Upišeš mejl i karticu, traje minut.", ""], ["mejl", "Otvoriš mejl", "Odmah ti stiže dugme za ulaz.", "bre"], ["vrata", "Unutra si", "Lozinka ne postoji, ulaziš samo mejlom.", ""]].map(korakHtml).join("") + "</div></section>" +
       '<section class="okvir ulaz-blok"><h2>Šta te čeka <em>unutra</em></h2><div class="plocice2">' +
-      [["video", "Nov video", "svakog meseca", ""], ["tekst", "Tekstovi", "čitaš svojim tempom", "bre"], ["vezba", "Vežba", "za taj mesec", "bre"], ["dnevnik", "Dnevnik", "vidiš ga samo ti", ""]].map(function (x) {
+      [["video", "Nov video", "svakog meseca", ""], ["tekst", "Tekstovi", "čitaš svojim tempom", "bre"], ["vezba", "Sve relaksacije", "dok si član", "bre"], ["dnevnik", "Dnevnik", "vidiš ga samo ti", ""]].map(function (x) {
         return '<div class="kartica"><span class="krug-dugme ' + x[3] + '">' + ikona(IKONA[x[0]]) + "</span><h3>" + x[1] + '</h3><p class="tiho">' + x[2] + "</p></div>";
-      }).join("") + '</div><p class="tiho" style="margin-top:18px">Relaksacije i programi se kupuju posebno, i bez pristupa Prostoru.</p></section>' +
+      }).join("") + '</div><p class="tiho" style="margin-top:18px">Programe Koren anksioznosti i Povratak sebi kupuješ posebno, i bez pristupa Prostoru.</p></section>' +
       '<form id="forma" class="kartica ulaz-forma2" novalidate><h2>Već imaš <em>pristup?</em></h2><p class="tekst">Upiši mejl sa kojim si kupio. Poslaćemo ti link za ulaz, lozinka ti ne treba.</p>' +
       '<label class="vidljivo-citacu" for="mejl">Tvoj mejl</label><input class="polje" id="mejl" type="email" autocomplete="email" inputmode="email" placeholder="ime@mejl.com" required>' +
       '<button class="dugme strela" type="submit">Pošalji mi link</button>' +
@@ -801,11 +815,9 @@
   // Stanice se menjaju u PODESAVANJA.put; ako ih nema, važi ovaj redosled.
   var PUT_OSNOVNO = [
     { id: "test", naziv: "Test korena", kratko: "Nekoliko pitanja da vidiš odakle tvoj nemir počinje.", test: true },
-    { id: "telo", ponuda: "relaksacija-za-rad-sa-telom", naziv: "Telo", kratko: "Relaksacija za telo koje dežura i kad je sve u redu." },
+    { id: "prostor", ponuda: "mesecna-soba", naziv: "Prostor", kratko: "Video meseca, tekstovi i sve relaksacije, za telo, san, novac i vidljivost." },
     { id: "koren", ponuda: "koren", naziv: "Koren anksioznosti", kratko: "Devet modula o tome kako je nemir nastao i zašto se vraća." },
-    { id: "novac", ponuda: "relaksacija-novac", naziv: "Novac i primanje", kratko: "Šta ti je o novcu rečeno dok si bio mali." },
-    { id: "vidljivost", ponuda: "relaksacija-za-rad-na-vidljivosti", naziv: "Vidljivost", kratko: "Za trenutke kad treba da se javiš, a telo kaže stani." },
-    { id: "povratak", ponuda: "povratak", naziv: "Povratak sebi", kratko: "Godinu dana rada sa unutrašnjim detetom." }
+    { id: "povratak", ponuda: "povratak", naziv: "Povratak sebi", kratko: "Osam meseci rada sa unutrašnjim detetom." }
   ];
   function karticaPuta(pristup, napredak) {
     var stanice = (PODESAVANJA.put && PODESAVANJA.put.length ? PODESAVANJA.put : PUT_OSNOVNO);
@@ -867,7 +879,7 @@
     "povratak/05": "Smem da tražim bliskost i da ostanem svoj.",
     "povratak/06": "Tu sam. Sada te čujem.",
     "povratak/07": "Smem da tugujem za onim što nisam dobio.",
-    "povratak/08": "Smem da budem sebi roditelj kakav mi je trebao."
+    "povratak/08": "Smem da budem sebi roditelj kakav mi je bio potreban."
   };
   function tekstDozvole(p, m) {
     if (m.recenica) return m.recenica;
@@ -945,7 +957,7 @@
   function bezKutka(t) {
     return String(t == null ? "" : t).replace(/Kutak za čitanje/g, "Tekstovi").replace(/6 meseci pristupa Prostoru/g, "6 meseci pristupa Prostoru").replace(/6 meseci Kutka/g, "6 meseci pristupa Prostoru")
       .replace(/članov(e|i|a|ima) Kutka/g, "članov$1 Prostora").replace(/Kutak/g, "Prostor").replace(/Kutka/g, "Prostora").replace(/Kutkom/g, "Prostorom").replace(/Kutku/g, "Prostoru")
-      .replace(/\b19\s?(€|eur\b|EUR\b)(\s*(mesečno|mesečna|mesečne|na mesec|\/\s*mes))/g, "9,99 €$2");
+      .replace(/9,99\s?€/g, "19 €");
   }
   function osvezi(o) {
     if (typeof o === "string") return /^(https?:|fajl:|slike\/|#)/.test(o) ? o : bezKutka(o);
@@ -961,7 +973,7 @@
   }
   function osveziPodesavanja(p) {
     p = osvezi(p || {});
-    Object.keys(p.ponuda || {}).forEach(function (id) { var o = p.ponuda[id]; if (o && o.slika) o.slika = novaSlika(o.slika, id); if (o && id === "mesecna-soba" && o.naziv === "Prostor") o.naziv = "Pristup Prostoru"; if (o && id === "mesecna-soba" && /^\s*19\b/.test(String(o.cena || ""))) o.cena = "9,99 € mesečno"; });
+    Object.keys(p.ponuda || {}).forEach(function (id) { var o = p.ponuda[id]; if (o && o.slika) o.slika = novaSlika(o.slika, id); if (o && id === "mesecna-soba" && o.naziv === "Prostor") o.naziv = "Pristup Prostoru"; if (o && id === "povratak" && /299/.test(String(o.cena || ""))) { o.cena = "40 € mesečno"; o.kupi = o.kupiRate || ""; o.kupiRate = ""; o.cenaRate = ""; } });
     return p;
   }
   var RUZE_KOREN = ["02", "04", "11", "05", "16", "15", "10", "06", "12"], RUZE_RED = ["02", "10", "18", "14", "04", "05", "15", "09", "11", "06", "17", "08", "20", "19", "07"];
@@ -1091,7 +1103,7 @@
     l.sort(function (a, b) { return (b.prog - a.prog) || (b.ima - a.ima); });
     function crtaj() {
       var f = PRIKAZ_PROGRAMA, v = l.filter(function (x) { return f === "sve" || (f === "moje" ? x.ima : x.prog); });
-      app.innerHTML = '<main class="ekran programi">' + demoTraka() + zaglavlje() + '<div class="okvir pozdrav"><h1>Programi i <em>relaksacije</em></h1><p class="tekst">Ovo se kupuje posebno, i ne treba ti mesečni pristup. Uz svako odmah vidiš da li ti je otvoreno ili koliko košta.</p>' +
+      app.innerHTML = '<main class="ekran programi">' + demoTraka() + zaglavlje() + '<div class="okvir pozdrav"><h1>Programi i <em>relaksacije</em></h1><p class="tekst">Programe kupuješ posebno, i bez mesečnog pristupa. Relaksacije su deo Prostora i otvorene su ti dok si član. Uz svako odmah vidiš da li ti je otvoreno ili koliko košta.</p>' +
         '<div class="izbor-traka" role="group" aria-label="Prikaz">' + [["sve", "Sve"], ["moje", "Moje"], ["programi", "Programi"]].map(function (x) { return '<button data-prikaz="' + x[0] + '" aria-pressed="' + (x[0] === f) + '">' + x[1] + "</button>"; }).join("") + "</div></div>" +
         '<div class="okvir programi-lista">' + (v.length ? v.map(function (x) {
           var otv = x.ima || x.urednik, kuda = otv ? (x.prog ? "#/program/" + x.id : "#/biblioteka/" + (x.bib || x.id)) : "#/ponuda/" + x.id;
@@ -1151,7 +1163,7 @@
   window.addEventListener("hashchange", function () { if (!/^#\/(modul|biblioteka)\//.test(location.hash)) muzikaVrati(); });
   document.addEventListener("visibilitychange", function () { if (!MUZIKA.ctx) return; if (document.hidden) MUZIKA.ctx.suspend(); else if (MUZIKA.radi) MUZIKA.ctx.resume(); });
   function ekranMuzika(dalje) {
-    app.innerHTML = '<main class="korak-ekran muzika-ekran"><span class="logo">Upoznaj Sebe</span>' + '<div class="more-slika muz-more" style="background-image:url(slike/more/03.jpg)"></div>' + '<div class="okvir"><h1>Dobro ' + pozdrav() + (prvoIme() ? ",<br><em>" + esc(prvoIme()) + "</em>" : "") + '</h1><p class="tekst">Kako želiš da uđeš?</p><button class="dugme nota" id="muz-da">Uz tihu muziku</button><button class="dugme obrub" id="muz-ne">U tišini</button><p class="tiho">Utiša se kad pustiš video i vrati se posle. Gasiš je noticom gore desno.</p></div></main>';
+    app.innerHTML = '<main class="korak-ekran muzika-ekran"><span class="logo">Upoznaj Sebe</span>' + '<div class="more-slika muz-more" style="background-image:url(slike/more/03.jpg)"></div>' + '<div class="okvir"><h1>' + pozdrav() + (prvoIme() ? ",<br><em>" + esc(prvoIme()) + "</em>" : "") + '</h1><p class="tekst">Kako želiš da uđeš?</p><button class="dugme nota" id="muz-da">Uz tihu muziku</button><button class="dugme obrub" id="muz-ne">U tišini</button><p class="tiho">Utiša se kad pustiš video i vrati se posle. Gasiš je noticom gore desno.</p></div></main>';
     document.getElementById("muz-da").addEventListener("click", function () { muzikaIzbor("da"); muzikaKreni(); dalje(); });
     document.getElementById("muz-ne").addEventListener("click", function () { muzikaIzbor("ne"); dalje(); });
   }
@@ -1227,7 +1239,7 @@
   function ekranBasta() { location.hash = "#/dnevnik"; }
   function otvoriDozvolu(d, slika) {
     var o = document.createElement("div"); o.className = "dozvola-prozor"; o.setAttribute("role", "dialog");
-    o.innerHTML = '<div class="dozvola-velika" style="background-image:linear-gradient(rgba(120,84,70,.3),rgba(120,84,70,.62)),url(' + (slika || "slike/more/01.jpg") + ')"><p>„' + esc(d.tekst) + '”</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
+    o.innerHTML = '<div class="dozvola-velika" style="background-image:linear-gradient(rgba(120,84,70,.3),rgba(120,84,70,.62)),url(' + (slika || "slike/more/01.jpg") + ')"><p>„' + esc(d.tekst) + '“</p><span class="dozvola-gde">' + esc(d.gde) + "</span></div>" +
       '<button class="dugme" id="doz-sacuvaj">Sačuvaj kao sliku</button><button class="tihi-link" id="doz-zatvori" style="color:#fff">Zatvori</button>';
     document.body.appendChild(o);
     o.querySelector("#doz-zatvori").addEventListener("click", function () { o.remove(); });
@@ -1253,7 +1265,7 @@
       x.fillStyle = "rgba(120,84,70,.48)"; x.fillRect(0, 0, W, H);
       x.fillStyle = "#fff"; x.textAlign = "center"; x.textBaseline = "middle";
       var vel = 96; x.font = "italic 400 " + vel + 'px "Instrument Serif", Georgia, serif';
-      var reci = ("„" + tekst + "”").split(" "), redovi = [], red = "";
+      var reci = ("„" + tekst + "“").split(" "), redovi = [], red = "";
       reci.forEach(function (r) { var t = red ? red + " " + r : r; if (x.measureText(t).width > 860 && red) { redovi.push(red); red = r; } else red = t; });
       redovi.push(red);
       var lh = vel * 1.22, y0 = H / 2 - (redovi.length - 1) * lh / 2;
@@ -1278,7 +1290,7 @@
     var rx = kl ? Math.max(0.2, stanjeRuze(kl, napredak)) : 0.4;
     var h = '<main class="ekran soba">' + demoTraka() + zaglavlje() +
       '<div class="okvir pozdrav pocetni">' +
-      '<p class="pozdrav-mali">Dobro ' + pozdrav() + (prvoIme() ? ", " + esc(prvoIme()) : "") + "</p>" +
+      '<p class="pozdrav-mali">' + pozdrav() + (prvoIme() ? ", " + esc(prvoIme()) : "") + "</p>" +
       "<h1>" + (ovaj ? "Ovog meseca<br><em>u Prostoru</em>" : "Drago mi je<br><em>što si tu</em>") + "</h1>" +
       (PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenica ? '<p class="tekst">' + esc(PODESAVANJA.naslovna.recenica) + "</p>" : "") +
       (PODESAVANJA.naslovna && PODESAVANJA.naslovna.poruka ? '<div class="poruka-meseca">' + esc(PODESAVANJA.naslovna.poruka) + "</div>" : "") +
@@ -1315,9 +1327,9 @@
     var imaProgram = S.programi.some(function (p) { return !clanstvo(p) && pristup.indexOf(p.id) >= 0; });
     if ((kDana != null && kDana <= 21 && imaClan) || (imaProgram && !imaClan)) {
       h += '<section class="kartica promocija" aria-label="Pristup Prostoru"><div class="promocija-tekst"><div class="nadnaslov">Pristup Prostoru</div>' +
-        "<h3>" + (!imaClan ? "Mesečni video i tekstovi su ti zatvoreni." : "Tvoj pristup ističe za " + kDana + (kDana === 1 ? " dan." : " dana.")) + "</h3>" +
-        '<p class="tekst">' + (!imaClan ? "Novi video i tekstovi i dalje stižu svakog meseca. Ono što si kupio ostaje tvoje i bez toga." : "Ako želiš da ti i dalje svakog meseca stiže novi video i tekstovi, nastavi bez prekida. Ono što si kupio ostaje tvoje.") + "</p>" +
-        (kOff.kupi ? '<a class="dugme obrub" href="' + esc(kOff.kupi) + '">Nastavi za ' + esc(kOff.cena || "9,99 € mesečno") + "</a>" : '<a class="dugme obrub" href="#/ponuda/mesecna-soba">Pogledaj pristup</a>') + "</div></section>";
+        "<h3>" + (!imaClan ? "Mesečni video, tekstovi i relaksacije su ti zatvoreni." : "Tvoj pristup ističe za " + kDana + (kDana === 1 ? " dan." : " dana.")) + "</h3>" +
+        '<p class="tekst">' + (!imaClan ? "Novi video i tekstovi i dalje stižu svakog meseca, a uz pristup su ti otvorene i sve relaksacije. Ono što si kupio ostaje tvoje i bez toga." : "Ako želiš da ti i dalje svakog meseca stižu novi video i tekstovi i da ti relaksacije ostanu otvorene, nastavi bez prekida. Ono što si kupio ostaje tvoje.") + "</p>" +
+        (kOff.kupi ? '<a class="dugme obrub" href="' + esc(kOff.kupi) + '">Nastavi za ' + esc(kOff.cena || "19 € mesečno") + "</a>" : '<a class="dugme obrub" href="#/ponuda/mesecna-soba">Pogledaj pristup</a>') + "</div></section>";
     }
     h += '<div id="promocije"></div></div></div><button class="tihi-link" id="odjava" style="margin-top:34px">Odjavi se</button></main>' + meni("soba");
     app.innerHTML = h;
@@ -1669,7 +1681,7 @@
   function ekranBlog(id) {
     var kraj = korisnik ? meni("tekst") : "";
     var poziv = '<section class="okvir blog-poziv"><div class="nadnaslov">Prostor Upoznaj Sebe</div><h3>Pridruži nam se u Prostoru</h3>' +
-      '<p class="tekst">Svakog meseca novi video, tekstovi i vežba, za ' + esc((ponudaZa("mesecna-soba") || {}).cena || "9,99 € mesečno") + '.</p><a class="dugme" href="#/ponuda/mesecna-soba">Saznaj više</a></section>';
+      '<p class="tekst">Svakog meseca novi video, tekstovi i vežba, uz sve relaksacije, za ' + esc((ponudaZa("mesecna-soba") || {}).cena || "19 € mesečno") + '.</p><a class="dugme" href="#/ponuda/mesecna-soba">Saznaj više</a></section>';
     app.innerHTML = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhJavni() + '<p class="tiho okvir" style="padding-top:40px">Učitavam...</p></main>' + kraj;
     if (id) return baza.tekst(id).then(function (t) {
       if (!t) { location.hash = "#/blog"; return; }
@@ -1703,16 +1715,18 @@
   }
 
   /* ---------- ponuda: javne prodajne stranice ---------- */
-  var OSNOVNI_REDOSLED = ["mesecna-soba", "koren", "povratak", "relaksacija-novac"];
+  var OSNOVNI_REDOSLED = ["mesecna-soba", "koren", "povratak"];
   // Redosled i nove ponude čuvaju se u podešavanjima, pa ih vidi i posetilac koji nije prijavljen.
   function redosledPonude() {
     var l = (PODESAVANJA.redosledPonude || []).slice();
     OSNOVNI_REDOSLED.forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); });
     Object.keys(PODESAVANJA.ponuda || {}).forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); });
-    return l;
+    return l.filter(function (id) { return !jeRelaksacija(id); });
   }
   function vidljivePonude() { return redosledPonude().map(ponudaZa).filter(function (o) { return o && !o.skrivena; }); }
   function ponudaZa(id) {
+    // Relaksacije se više ne prodaju posebno: njihova stranica vodi na pristup Prostoru.
+    if (jeRelaksacija(id)) return ponudaZa("mesecna-soba");
     var izmene = (PODESAVANJA.ponuda || {})[id] || {};
     var osnovno = (OSNOVNI.ponuda || {})[id] || ((PODESAVANJA.ponuda || {})[id] ? {} : null);
     if (!osnovno) return null;
@@ -1734,7 +1748,7 @@
     var stavke = vidljivePonude();
     var h = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhPonude() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Prostor Upoznaj Sebe</div><h1>Pridruži <em>se.</em></h1>' +
-      '<p class="tekst">Sve može da se kupi posebno. Mesečni pristup ti ne treba da bi imao program ili relaksaciju. Plaćaš karticom, a ulaziš preko linka na mejl, bez lozinke.</p></div>' +
+      '<p class="tekst">Pristup Prostoru donosi video meseca, tekstove i sve relaksacije. Programe kupuješ posebno, i bez mesečnog pristupa. Plaćaš karticom, a ulaziš preko linka na mejl, bez lozinke.</p></div>' +
       '<section class="okvir ponuda-lista">' + stavke.map(function (o) {
         var imam = pristup.indexOf(o.id) >= 0;
         return '<a class="ponuda-kartica" href="#/ponuda/' + esc(o.id) + '"><img src="' + esc(o.slika) + '" alt=""><span class="ponuda-tekst">' +
@@ -1766,7 +1780,7 @@
       '</div><aside class="strana kolona"><section class="ponuda-kupi">' +
       '<span class="cena-velika">' + esc(o.cena || "") + "</span>" + (o.cenaRate ? '<span class="tiho">ili ' + esc(o.cenaRate) + "</span>" : "") +
       (o.nacin ? '<p class="tiho">' + esc(o.nacin) + "</p>" : "") + dugme +
-      (imam ? "" : '<ol class="ponuda-koraci"><li>Plaćaš karticom preko sigurne stranice za plaćanje.</li><li>Za minut ti stiže mejl „Tvoj Prostor je otvoren”.</li><li>Klikneš na dugme u mejlu i ulaziš. Lozinka ti ne treba.</li></ol>' +
+      (imam ? "" : '<ol class="ponuda-koraci"><li>Plaćaš karticom preko sigurne stranice za plaćanje.</li><li>Za minut ti stiže mejl „Tvoj Prostor je otvoren“.</li><li>Klikneš na dugme u mejlu i ulaziš. Lozinka ti ne treba.</li></ol>' +
         '<p class="tiho">Imaš kod za popust? Upisuješ ga na stranici za plaćanje.' + (o.pretplata ? " Pretplatu otkazuješ kad želiš." : "") + "</p>") +
       '<p class="tiho">Pitanja: <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a></p></section></aside></div></main>" + (korisnik ? meni("prog") : "");
   }
@@ -1774,7 +1788,7 @@
     app.innerHTML = '<main class="ekran bez-menija">' + demoTraka() + vrhPonude() +
       '<div class="okvir" style="padding-top:56px;display:flex;flex-direction:column;gap:18px;max-width:560px">' +
       '<div class="nadnaslov">Uplata je prošla</div><h1>Hvala ti. <em>Tvoj Prostor se otvara.</em></h1>' +
-      '<p class="tekst">Za minut ti na mejl stiže poruka „Tvoj Prostor je otvoren”. Klikni na dugme u njoj i ulaziš pravo unutra, lozinka ti ne treba.</p>' +
+      '<p class="tekst">Za minut ti na mejl stiže poruka „Tvoj Prostor je otvoren“. Klikni na dugme u njoj i ulaziš pravo unutra, lozinka ti ne treba.</p>' +
       '<p class="tiho">Ako mejl ne stigne za pet minuta, pogledaj u Promocije ili Spam. Ako ga ni tamo nema, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a>.</p>" +
       (korisnik ? '<a class="dugme" href="#/">Idi u Prostor</a>' : "") + "</div></main>" + (korisnik ? meni("prog") : "");
   }
@@ -1901,7 +1915,7 @@
 
   /* ---------- Uređivanje (samo urednici) ---------- */
   var RIM = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
-  var SLIKE = [["slike/more/01.jpg", "01 · Obala, pesak i žalfija"], ["slike/more/02.jpg", "02 · Obala odozgo, zalivčić"], ["slike/more/03.jpg", "03 · Zalazak nad morem"], ["slike/more/04.jpg", "04 · Obala sa strane"], ["slike/more/05.jpg", "05 · Zalazak u terakoti"], ["slike/more/06.jpg", "06 · Pena preko peska"], ["slike/more/07.jpg", "07 · Obala, uska pena"], ["slike/more/08.jpg", "08 · Pesak i talas pri dnu"], ["slike/more/09.jpg", "09 · Svetao horizont"], ["slike/more/10.jpg", "10 · Obala u uglu"], ["slike/more/11.jpg", "11 · Duboka voda i pena"], ["slike/more/12.jpg", "12 · Zalazak, topla svetlost"], ["slike/more/13.jpg", "13 · Horizont u tauope tonu"], ["slike/more/14.jpg", "14 · Obala, mnogo pene"], ["slike/more/15.jpg", "15 · Obala sa desne strane"], ["slike/more/16.jpg", "16 · Bledo jutro nad morem"], ["slike/more/17.jpg", "17 · Pesak i talas u uglu"], ["slike/more/18.jpg", "18 · Pesak gore, voda u uglu"], ["slike/more/19.jpg", "19 · Horizont u žalfiji"], ["slike/more/20.jpg", "20 · Široka pena"], ["slike/ruze/milica.jpg", "Milica"]];
+  var SLIKE = [["slike/more/01.jpg", "01 · Obala, pesak i žalfija"], ["slike/more/02.jpg", "02 · Obala odozgo, zalivčić"], ["slike/more/03.jpg", "03 · Zalazak nad morem"], ["slike/more/04.jpg", "04 · Obala sa strane"], ["slike/more/05.jpg", "05 · Zalazak u terakoti"], ["slike/more/06.jpg", "06 · Pena preko peska"], ["slike/more/07.jpg", "07 · Obala, uska pena"], ["slike/more/08.jpg", "08 · Pesak i talas pri dnu"], ["slike/more/09.jpg", "09 · Svetao horizont"], ["slike/more/10.jpg", "10 · Obala u uglu"], ["slike/more/11.jpg", "11 · Duboka voda i pena"], ["slike/more/12.jpg", "12 · Zalazak, topla svetlost"], ["slike/more/13.jpg", "13 · Horizont u taupe tonu"], ["slike/more/14.jpg", "14 · Obala, mnogo pene"], ["slike/more/15.jpg", "15 · Obala sa desne strane"], ["slike/more/16.jpg", "16 · Bledo jutro nad morem"], ["slike/more/17.jpg", "17 · Pesak i talas u uglu"], ["slike/more/18.jpg", "18 · Pesak gore, voda u uglu"], ["slike/more/19.jpg", "19 · Horizont u žalfiji"], ["slike/more/20.jpg", "20 · Široka pena"], ["slike/ruze/milica.jpg", "Milica"]];
   function nazivPrograma(id) { var p = PROGRAMI_SVI().filter(function (x) { return x.id === id; })[0]; return p ? p.naziv : id; }
   function polje(id, oznaka, vrednost, vrsta, pomoc) {
     var v = esc(vrednost == null ? "" : vrednost);
@@ -1995,7 +2009,7 @@
         polje("novi-mejl", "Mejl polaznika", "", "email", "Isti mejl kojim je platio. Polaznik ulazi preko linka na taj mejl.") +
         '<fieldset class="polje-ured"><legend>Programi</legend>' + PROGRAMI_SVI().map(function (p) {
           return '<label class="cek"><input type="checkbox" name="prog" value="' + esc(p.id) + '"> ' + esc(p.naziv) + "</label>"; }).join("") + "</fieldset>" +
-        polje("novi-uplate", "Koliko modula mu je otvoreno (prazno = svi)", "", "number", "Za one koji plaćaju na rate van Polar-a. Uz Koren i Povratak sebi automatski ide 6 meseci pristupa Prostoru i pristup na 3 godine.") +
+        polje("novi-uplate", "Koliko modula mu je otvoreno (prazno = svi)", "", "number", "Za one koji plaćaju na rate van Polara. Uz Koren i Povratak sebi automatski ide 6 meseci pristupa Prostoru i pristup na 3 godine.") +
         '<button class="dugme" id="dodaj">Otvori pristup</button></section>' +
         '<section class="ured-blok"><div class="nadnaslov">Polaznici i programi</div>' + (Object.keys(poMejlu).length ? Object.keys(poMejlu).map(function (m) {
           return '<div class="ured-red kolona-red"><strong>' + esc(m) + '</strong><div class="cipovi">' + poMejlu[m].map(function (x) {
@@ -2125,7 +2139,7 @@
     var kopija = radna || JSON.parse(JSON.stringify(S));
     kopija.biblioteka = kopija.biblioteka || [];
     var opcijeP = PROGRAMI_SVI().map(function (x) { return [x.id, x.naziv]; });
-    mesto.innerHTML = '<p class="tiho" style="margin-bottom:24px">Relaksacije i snimci u Biblioteci. Snimak vidi samo onaj ko ima izabrani program ili ga je kupio. Fajl do 50 MB (mp3, m4a ili PDF).</p>' +
+    mesto.innerHTML = '<p class="tiho" style="margin-bottom:24px">Relaksacije i snimci u Biblioteci. Relaksaciju (snimak koji je sam svoj program) vide svi članovi Prostora i oni koji su je ranije kupili. Snimak vezan za program vide samo polaznici tog programa. Fajl do 50 MB (mp3, m4a ili PDF).</p>' +
       '<section class="ured-blok">' + kopija.biblioteka.map(function (b, i) {
         var vezano = VEZANO_ZA_KUPOVINU.indexOf(b.id) >= 0 || b.program === b.id;
         return '<details class="modul-ured"' + (kopija.biblioteka.length === 1 ? " open" : "") + '><summary>' + esc(b.naziv) + ' <span class="tiho">· ' + esc(nazivPrograma(b.program)) + (b.vimeo ? "" : " · bez snimka") + "</span></summary>" +
@@ -2169,7 +2183,7 @@
       var los = kopija.biblioteka.filter(function (b) {
         return [b.vimeo, b.pdf].some(function (v) { return jeFajl(v) && putanja(v).split("/")[0] !== b.program; });
       })[0];
-      if (los) return javi("Fajl za „" + los.naziv + "” je otpremljen za drugi program. Otpremi ga ponovo, pa sačuvaj.", true);
+      if (los) return javi("Fajl za „" + los.naziv + "“ je otpremljen za drugi program. Otpremi ga ponovo, pa sačuvaj.", true);
       baza.sacuvajSadrzaj(kopija).then(function () { S = kopija; window.SOBA_SADRZAJ = S; javi("Biblioteka je sačuvana. Polaznici odmah vide promene."); uredBiblioteka(mesto); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano. Proveri internet i probaj ponovo.", true); });
     });
@@ -2189,10 +2203,10 @@
     mesto.innerHTML = '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px"><a class="dugme obrub" href="#/program/' + p.id + '" target="_blank" rel="noopener">Pogledaj kao član</a>' +
       '<a class="dugme obrub" href="#/uredjivanje/tekstovi">Tekstovi u Prostoru</a></div>' +
       '<section class="ured-blok forma-ured"><div class="nadnaslov">Vrh strane</div>' +
-      polje("k-naslov", "Naslov", p.naslovKutka || "", "text", "Prazno = „Svakog meseca, malo bliže sebi.”") +
-      polje("k-uvod", "Rečenica ispod naslova", p.uvodKutka || "", "dugo", "Prazno = „Jedan video, tekstovi i vežba. Ideš svojim tempom...”") +
+      polje("k-naslov", "Naslov", p.naslovKutka || "", "text", "Prazno = „Svakog meseca, malo bliže sebi.“") +
+      polje("k-uvod", "Rečenica ispod naslova", p.uvodKutka || "", "dugo", "Prazno = „Jedan video, tekstovi i vežba. Ideš svojim tempom...“") +
       izbor("k-slika", "Slika na vrhu i na kartici meseca", SLIKE, p.slika) + "</section>" +
-      '<section class="ured-blok"><div class="nadnaslov">Meseci</div><p class="tiho" style="margin:6px 0 14px">Najnoviji mesec je gore i njega članovi vide prvog. Mesec sa kvačicom „Nacrt” vidiš samo ti, pa sledeći mesec možeš da pripremiš unapred.</p>' +
+      '<section class="ured-blok"><div class="nadnaslov">Meseci</div><p class="tiho" style="margin:6px 0 14px">Najnoviji mesec je gore i njega članovi vide prvog. Mesec sa kvačicom „Nacrt“ vidiš samo ti, pa sledeći mesec možeš da pripremiš unapred.</p>' +
       red.map(function (i, k) {
         var m = p.moduli[i];
         return '<details class="modul-ured"' + (k === 0 ? " open" : "") + "><summary>" + esc(m.mesec || "Bez meseca") + " · " + esc(m.naziv || "") +
@@ -2248,7 +2262,7 @@
       '<button class="cip" id="nova-ponuda">+ Nova ponuda</button></div>' +
       '<section class="ured-blok forma-ured" id="nova-forma" hidden><div class="nadnaslov">Nova ponuda</div>' +
       polje("np-naziv", "Naziv", "", "text", "Npr. Vođena fantazija: Granice") +
-      izbor("np-vrsta", "Šta prodaješ", [["snimak", "Snimak (vođena fantazija, relaksacija) · stiže u Programe"], ["program", "Program sa modulima · 3 godine pristupa i 6 meseci pristupa Prostoru"]], "snimak") +
+      izbor("np-vrsta", "Šta prodaješ", [["snimak", "Relaksacija ili vođena fantazija · otvorena svim članovima Prostora"], ["program", "Program sa modulima · 3 godine pristupa i 6 meseci pristupa Prostoru"]], "snimak") +
       izbor("np-slika", "Slika", SLIKE, "slike/more/17.jpg") +
       '<button class="dugme" id="np-napravi">Napravi ponudu</button></section>' +
       '<section class="ured-blok forma-ured"><div class="nadnaslov">Prodajna stranica: ' + esc(o.naziv) + "</div>" +
@@ -2258,8 +2272,8 @@
       polje("po-naziv", "Naziv na stranici", o.naziv) +
       izbor("po-slika", "Slika", SLIKE, o.slika) +
       '<label class="potvrda-red"><input type="checkbox" id="po-skrivena"' + (o.skrivena ? " checked" : "") + "> Sakrij sa stranice Pridruži se (stranica i dalje radi preko direktnog linka)</label>" +
-      polje("po-kupi", "Link za kupovinu u celosti (Polar checkout link)", o.kupi, "url", "Polar → Products → Checkout Links. Dok su oba linka prazna, na dugmetu piše „Uskoro”.") +
-      polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 9,99 € mesečno") +
+      polje("po-kupi", "Link za kupovinu u celosti (Polar checkout link)", o.kupi, "url", "Polar → Products → Checkout Links. Dok su oba linka prazna, na dugmetu piše „Uskoro“.") +
+      polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 19 € mesečno") +
       polje("po-kupirate", "Link za kupovinu na rate (nije obavezno)", o.kupiRate, "url") +
       polje("po-cenarate", "Cena na rate (nije obavezno)", o.cenaRate, "text", "Npr. 4 × 60 €") +
       polje("po-nacin", "Kako se plaća", o.nacin, "text") +
@@ -2373,7 +2387,7 @@
         }).join("");
       el.querySelectorAll("[data-objavi]").forEach(function (b) {
         b.addEventListener("click", function () {
-          var id = b.dataset.objavi, tekst = document.getElementById("ob-tekst-" + id).value.trim().replace(/^[„"]|[”"]$/g, ""), potpis = document.getElementById("ob-potpis-" + id).value.trim();
+          var id = b.dataset.objavi, tekst = document.getElementById("ob-tekst-" + id).value.trim().replace(/^[„"]|[”“"]$/g, ""), potpis = document.getElementById("ob-potpis-" + id).value.trim();
           var naPonudi = document.getElementById("ob-ponuda-" + id).checked, naSajtu = document.getElementById("ob-sajt-" + id).checked, ponudaId = vr("ob-gde-" + id);
           if (!tekst) { javi("Upiši tekst utiska.", true); return; }
           if (!naPonudi && !naSajtu) { javi("Štikliraj gde da se utisak vidi.", true); return; }
@@ -2404,7 +2418,7 @@
   }
   function blokObjave(u, o) {
     var id = String(u.id), ob = objavljeno(id);
-    if (ob) return '<div class="objava-blok"><p class="tiho"><strong>Objavljeno</strong>' + (ob.ponuda ? " · na stranici: " + esc((ponudaZa(ob.ponuda) || {}).naziv || ob.ponuda) : "") + (ob.sajt ? " · na sajtu" : "") + '</p><blockquote>„' + esc(ob.tekst) + '”</blockquote><p class="tiho">' + esc(ob.potpis) + '</p><button class="malo-dugme" data-skini="' + esc(id) + '">Skini sa sajta i platforme</button></div>';
+    if (ob) return '<div class="objava-blok"><p class="tiho"><strong>Objavljeno</strong>' + (ob.ponuda ? " · na stranici: " + esc((ponudaZa(ob.ponuda) || {}).naziv || ob.ponuda) : "") + (ob.sajt ? " · na sajtu" : "") + '</p><blockquote>„' + esc(ob.tekst) + '“</blockquote><p class="tiho">' + esc(ob.potpis) + '</p><button class="malo-dugme" data-skini="' + esc(id) + '">Skini sa sajta i platforme</button></div>';
     var ponude = Object.keys(Object.assign({}, OSNOVNI.ponuda || {}, PODESAVANJA.ponuda || {})).map(function (k) { var p = ponudaZa(k); return p ? [k, p.naziv || k] : null; }).filter(Boolean);
     var gde = u.proizvod && ponude.some(function (x) { return x[0] === u.proizvod; }) ? u.proizvod : (ponude[0] || [""])[0];
     var predlog = o.osetio_u_telu || "";
@@ -2418,7 +2432,7 @@
       '<button class="dugme" data-objavi="' + esc(id) + '" style="align-self:flex-start;width:auto;padding:16px 28px">Objavi</button></div>';
   }
   function objaviUtisak(id, tekst, potpis, ponudaId, naSajtu) {
-    var blok = "„" + tekst + "”\n- " + potpis;
+    var blok = "„" + tekst + "“\n- " + potpis;
     var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {})), obj = JSON.parse(JSON.stringify(PODESAVANJA.objavljeniUtisci || {})), sajt = (PODESAVANJA.utisciSajt || []).slice();
     var koraci = Promise.resolve();
     if (ponudaId) {
@@ -2459,7 +2473,7 @@
     function kod(x) { return nadjiPonudu(x) || ""; }
     mesto.innerHTML =
       '<section class="ured-blok" id="iskustvo-pregled"><div class="nadnaslov">Šta tvoje polaznike najviše muči</div><p class="tiho">Učitavam...</p></section>' +
-      '<section class="ured-blok forma-ured"><div class="nadnaslov">Dobrodošlica</div><p class="tiho">Vidi je svaki polaznik na naslovnoj dok ne klikne „Hvala, idem dalje”. Ispred naslova sam dopiše njegovo ime.</p>' +
+      '<section class="ured-blok forma-ured"><div class="nadnaslov">Dobrodošlica</div><p class="tiho">Vidi je svaki polaznik na naslovnoj dok ne klikne „Hvala, idem dalje“. Ispred naslova sam dopiše njegovo ime.</p>' +
       polje("i-dob-naslov", "Naslov", I.dobrodoslica.naslov) +
       polje("i-dob-tekst", "Tekst", I.dobrodoslica.tekst, "dugo") +
       poljeFajl("i-dob-video", "Video ili audio dobrodošlice", I.dobrodoslica.video, "iskustvo", "audio/*", "Nalepi YouTube (Unlisted) ili Vimeo link za video. Audio (mp3, m4a) možeš da otpremiš ovde. Video ne otpremaj ovde, jer brzo troši besplatni prenos.") + "</section>" +
@@ -2517,7 +2531,7 @@
           saveti: linije("i-k" + i + "-saveti"), tvrdnje: linije("i-k" + i + "-tvrdnje").slice(0, 3), preporuka: vr("i-k" + i + "-preporuka") };
       }) };
       var los = test.koreni.filter(function (r) { return r.tvrdnje.length !== 3; })[0];
-      if (los) return javi("Koren „" + los.naziv + "” mora da ima tačno tri rečenice u testu.", true);
+      if (los) return javi("Koren „" + los.naziv + "“ mora da ima tačno tri rečenice u testu.", true);
       baza.sacuvajPodesavanje("iskustvo", novo).then(function () { PODESAVANJA.iskustvo = novo; return baza.sacuvajPodesavanje("testKorena", test); })
         .then(function () { PODESAVANJA.testKorena = test; javi("Sačuvano. Polaznici odmah vide promene."); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano. Proveri internet i probaj ponovo.", true); });
