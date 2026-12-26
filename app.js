@@ -1236,6 +1236,34 @@
   // Prozor sa rečenicom se zatvara kad se ode na drugu stranu ili pritisne Esc.
   window.addEventListener("hashchange", function () { document.querySelectorAll(".dozvola-prozor").forEach(function (e) { e.remove(); }); });
   document.addEventListener("keydown", function (e) { if (e.key === "Escape") document.querySelectorAll(".dozvola-prozor").forEach(function (x) { x.remove(); }); });
+  /* ---------- brisanje podataka (dno početne strane) ----------
+     Polaznik prvo vidi šta se briše i šta gubi, pa tek onda šalje zahtev mejlom.
+     Nalog i podatke briše Milica u Supabase-u. Link ka politici privatnosti pojavi se
+     sam kad stranica privatnost.html postoji na sajtu. */
+  function brisanjeHtml() {
+    var mejl = String((korisnik && korisnik.email) || ""), adresa = C.MEJL_PODRSKE;
+    var href = "mailto:" + adresa + "?subject=" + encodeURIComponent("Brisanje podataka") +
+      "&body=" + encodeURIComponent("Zdravo,\n\nželim da se moj nalog i svi moji podaci u Prostoru Upoznaj Sebe obrišu.\n\nMejl naloga: " + mejl + "\n\nHvala.");
+    return '<button class="tihi-link" id="brisanje" type="button" aria-expanded="false" aria-controls="brisanje-okvir" style="margin-top:10px">Obriši moje podatke</button>' +
+      '<section class="okvir" id="brisanje-okvir" hidden style="margin:16px auto 0;max-width:560px"><div class="kartica" style="padding:26px 24px;display:flex;flex-direction:column;gap:14px">' +
+      '<h2 style="font-size:30px">Brisanje <em>podataka</em></h2>' +
+      '<p class="tekst">Brišu se tvoj nalog, dnevnik, crteži, odgovori i napredak. Posle toga više nemaš pristup programima i Prostoru, a obrisano ne može da se vrati.</p>' +
+      '<p class="tekst">Pošalji nam zahtev. Podatke brišemo u roku od 30 dana i javljamo ti kad je gotovo.</p>' +
+      '<a class="dugme" href="' + esc(href) + '">Pošalji zahtev</a>' +
+      '<p class="tiho">Ako se mejl ne otvori, piši sa adrese ' + esc(mejl) + " na " + esc(adresa) + ', sa naslovom „Brisanje podataka“.</p>' +
+      '<p class="tiho">Mesečnu pretplatu brisanje ne otkazuje samo. Napiši nam ako je imaš, pa ćemo ti pomoći da je otkažeš.</p>' +
+      '<button class="tihi-link" id="brisanje-ne" type="button">Ipak ne</button></div></section>' +
+      '<a class="tihi-link" id="privatnost-link" href="/privatnost.html" style="margin-top:10px;display:none">Politika privatnosti</a>';
+  }
+  function veziBrisanje() {
+    var b = document.getElementById("brisanje"), o = document.getElementById("brisanje-okvir"), n = document.getElementById("brisanje-ne"), p = document.getElementById("privatnost-link");
+    if (!b || !o) return;
+    function otvori(da) { o.hidden = !da; b.setAttribute("aria-expanded", da ? "true" : "false"); if (da) o.scrollIntoView({ block: "center" }); else b.focus(); }
+    b.addEventListener("click", function () { otvori(o.hidden); });
+    n.addEventListener("click", function () { otvori(false); });
+    if (p && window.fetch) fetch("/privatnost.html", { method: "HEAD" }).then(function (r) { if (r.ok) p.style.display = ""; }).catch(function () {});
+  }
+
   function ekranBasta() { location.hash = "#/dnevnik"; }
   function otvoriDozvolu(d, slika) {
     var o = document.createElement("div"); o.className = "dozvola-prozor"; o.setAttribute("role", "dialog");
@@ -1331,7 +1359,7 @@
         '<p class="tekst">' + (!imaClan ? "Novi video i tekstovi i dalje stižu svakog meseca, a uz pristup su ti otvorene i sve relaksacije. Ono što si kupio ostaje tvoje i bez toga." : "Ako želiš da ti i dalje svakog meseca stižu novi video i tekstovi i da ti relaksacije ostanu otvorene, nastavi bez prekida. Ono što si kupio ostaje tvoje.") + "</p>" +
         (kOff.kupi ? '<a class="dugme obrub" href="' + esc(kOff.kupi) + '">Nastavi za ' + esc(kOff.cena || "19 € mesečno") + "</a>" : '<a class="dugme obrub" href="#/ponuda/mesecna-soba">Pogledaj pristup</a>') + "</div></section>";
     }
-    h += '<div id="promocije"></div></div></div><button class="tihi-link" id="odjava" style="margin-top:34px">Odjavi se</button></main>' + meni("soba");
+    h += '<div id="promocije"></div></div></div><button class="tihi-link" id="odjava" style="margin-top:34px">Odjavi se</button>' + brisanjeHtml() + "</main>" + meni("soba");
     app.innerHTML = h;
     baza.promocije().then(function (lista) {
       var d = danas();
@@ -1353,6 +1381,7 @@
     if (dok) dok.addEventListener("click", function () { baza.sacuvajLicno({ dobrodoslica: danas() }).catch(function (e) { console.error(e); }); var d = document.getElementById("dobrodoslica"); if (d) d.remove(); });
     baza.dnevnik().then(function (st) { var el = document.getElementById("secanje"); if (el) el.innerHTML = karticaSecanja(staraStranica(st)); }).catch(function () {});
     document.getElementById("odjava").addEventListener("click", function () { muzikaUgasi(); baza.odjava().then(prikazi); });
+    veziBrisanje();
   }
 
   function kartaPromocije(x) {
