@@ -146,6 +146,7 @@
       sb = window.supabase.createClient(C.SUPABASE_URL, C.SUPABASE_KLJUC);
       sb.auth.onAuthStateChange(function (_e, sesija) {
         var bio = !!korisnik; korisnik = sesija ? sesija.user : null;
+        if (korisnik) kodZaboravi();
         if (bio !== !!korisnik) prikazi();
       });
       return sb.auth.getSession().then(function (r) { korisnik = r.data.session ? r.data.session.user : null; });
@@ -154,6 +155,14 @@
       if (DEMO) { pisi("soba_demo_mejl", mejl); korisnik = { email: mejl }; return Promise.resolve({ demo: true }); }
       return sb.auth.signInWithOtp({ email: mejl, options: { emailRedirectTo: location.href.split("#")[0], shouldCreateUser: true } })
         .then(function (r) { if (r.error) throw r.error; return {}; });
+    },
+    // Ulaz kodom iz mejla (za aplikaciju na telefonu). Prima i nalepljen ceo link iz mejla.
+    potvrdiKod: function (mejl, unos) {
+      if (DEMO) { pisi("soba_demo_mejl", mejl); korisnik = { email: mejl }; return Promise.resolve(); }
+      var hes = /[?&]token(?:_hash)?=([^&\s]+)/.exec(unos), vrsta = /[?&]type=([a-z_]+)/.exec(unos);
+      var zahtev = hes ? { token_hash: decodeURIComponent(hes[1]), type: vrsta ? vrsta[1] : "email" }
+        : { email: mejl, token: unos.replace(/\D/g, ""), type: "email" };
+      return sb.auth.verifyOtp(zahtev).then(function (r) { if (r.error) throw r.error; });
     },
     odjava: function () {
       if (DEMO) { localStorage.removeItem("soba_demo_mejl"); korisnik = null; return Promise.resolve(); }
@@ -761,8 +770,39 @@
       '<h1>Nešto <em>nije stiglo.</em></h1><p class="tekst">Osveži stranicu za minut. Ako se ponovi, piši na <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a>.</p></div></div>";
   }
 
+  /* ---------- ulaz kodom ---------- */
+  // Mejl se pamti sat vremena: iPhone ume da ponovo učita aplikaciju dok je čovek u mejlu po kod.
+  function kodCeka() { var k = citaj("soba_kod", null); return k && k.mejl && k.istice > Date.now() ? k : null; }
+  function kodZapamti(mejl) { pisi("soba_kod", { mejl: mejl, istice: Date.now() + 36e5 }); }
+  function kodZaboravi() { try { localStorage.removeItem("soba_kod"); } catch (_) {} }
+  var U_APLIKACIJI = navigator.standalone === true || !!(window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+
   /* ---------- ekrani ---------- */
-  function ekranUlaz(poruka) {
+  function ekranKod(mejl, poruka) {
+    app.innerHTML = '<main class="ekran ulaz2 bez-menija ulaz-kod">' + demoTraka() +
+      '<div class="ulaz-vrh ulaz-puna" style="background-image:url(slike/more/03.jpg)"><div class="okvir ulaz-red"><span class="logo">Upoznaj Sebe</span></div>' +
+      '<div class="okvir ulaz-naslov"><h1>Otvori<br><em>mejl.</em></h1></div></div>' +
+      '<form id="forma-kod" class="kartica ulaz-forma2" novalidate>' +
+      (poruka ? '<div class="poruka" role="alert">' + poruka + "</div>" : "") +
+      '<p class="tekst">Poslali smo ti kod na <strong>' + esc(mejl) + "</strong>. Upiši ga ovde." + (U_APLIKACIJI ? "" : " Možeš i samo da klikneš na dugme u mejlu.") + "</p>" +
+      '<label class="vidljivo-citacu" for="kod">Kod iz mejla</label><input class="polje polje-kod" id="kod" type="text" inputmode="numeric" autocomplete="one-time-code" autocapitalize="off" spellcheck="false" placeholder="Kod iz mejla">' +
+      '<button class="dugme strela" type="submit">Uđi</button>' +
+      '<p class="tiho" style="text-align:center">Kod važi sat vremena. Ako ne stigne za par minuta, pogledaj i u Promocije ili Spam.</p>' +
+      '<button class="tihi-link" type="button" id="kod-ponovo">Pošalji nov kod ili promeni mejl</button></form></main>';
+    document.getElementById("kod-ponovo").addEventListener("click", function () { kodZaboravi(); ekranUlaz(null, mejl); document.getElementById("forma").scrollIntoView({ block: "center" }); });
+    document.getElementById("forma-kod").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var polje = document.getElementById("kod"), unos = polje.value.trim();
+      if (!/^https?:/.test(unos) && unos.replace(/\D/g, "").length < 6) { polje.focus(); return; }
+      var dugme = e.target.querySelector("button[type=submit]"); dugme.disabled = true; dugme.textContent = "Otvaram...";
+      baza.potvrdiKod(mejl, unos).then(function () { kodZaboravi(); if (DEMO) { location.hash = "#/"; prikazi(); } }).catch(function (err) {
+        console.error(err);
+        ekranKod(mejl, "Kod nije prošao. Proveri cifre i uzmi kod iz poslednjeg mejla. Ako si već kliknuo na dugme u tom mejlu, zatraži nov kod.");
+        window.scrollTo(0, 0);
+      });
+    });
+  }
+  function ekranUlaz(poruka, upisanMejl) {
     var o = ponudaZa("mesecna-soba") || {}, cena = String(o.cena || "").replace(/\s*meseč\S*/i, "").trim();
     app.innerHTML = '<main class="ekran ulaz2 bez-menija">' + demoTraka() +
       '<div class="ulaz-vrh ulaz-puna" style="background-image:url(slike/more/03.jpg)"><div class="okvir ulaz-red"><span class="logo">Upoznaj Sebe</span><button class="dugme obrub ulaz-prijava" type="button" id="idi-prijava">Prijavi se</button></div>' +
@@ -776,10 +816,10 @@
       [["video", "Nov video", "svakog meseca", ""], ["tekst", "Tekstovi", "čitaš svojim tempom", "bre"], ["vezba", "Sve relaksacije", "dok si član", "bre"], ["dnevnik", "Dnevnik", "vidiš ga samo ti", ""]].map(function (x) {
         return '<div class="kartica"><span class="krug-dugme ' + x[3] + '">' + ikona(IKONA[x[0]]) + "</span><h3>" + x[1] + '</h3><p class="tiho">' + x[2] + "</p></div>";
       }).join("") + '</div><p class="tiho" style="margin-top:18px">Programe Koren anksioznosti i Povratak sebi kupuješ posebno, i bez pristupa Prostoru.</p></section>' +
-      '<form id="forma" class="kartica ulaz-forma2" novalidate><h2>Već imaš <em>pristup?</em></h2><p class="tekst">Upiši mejl sa kojim si kupio. Poslaćemo ti link za ulaz, lozinka ti ne treba.</p>' +
-      '<label class="vidljivo-citacu" for="mejl">Tvoj mejl</label><input class="polje" id="mejl" type="email" autocomplete="email" inputmode="email" placeholder="ime@mejl.com" required>' +
-      '<button class="dugme strela" type="submit">Pošalji mi link</button>' +
-      '<p class="tiho" style="text-align:center">Link važi sat vremena. Ako ne stigne za par minuta, pogledaj i u Promocije ili Spam.</p></form></main>';
+      '<form id="forma" class="kartica ulaz-forma2" novalidate><h2>Već imaš <em>pristup?</em></h2><p class="tekst">Upiši mejl sa kojim si kupio. Poslaćemo ti kod za ulaz, lozinka ti ne treba.</p>' +
+      '<label class="vidljivo-citacu" for="mejl">Tvoj mejl</label><input class="polje" id="mejl" type="email" autocomplete="email" inputmode="email" placeholder="ime@mejl.com" value="' + esc(upisanMejl || "") + '" required>' +
+      '<button class="dugme strela" type="submit">Pošalji mi kod</button>' +
+      '<p class="tiho" style="text-align:center">Kod važi sat vremena. Ako ne stigne za par minuta, pogledaj i u Promocije ili Spam.</p></form></main>';
     document.getElementById("idi-prijava").addEventListener("click", function () { var m = document.getElementById("mejl"); document.getElementById("forma").scrollIntoView({ block: "center", behavior: "smooth" }); m.focus({ preventScroll: true }); });
     document.getElementById("forma").addEventListener("submit", function (e) {
       e.preventDefault();
@@ -788,10 +828,10 @@
       var dugme = e.target.querySelector("button"); dugme.disabled = true; dugme.textContent = "Šaljem...";
       baza.prijava(mejl).then(function (r) {
         if (r.demo) { location.hash = "#/"; prikazi(); return; }
-        ekranUlaz("Poslali smo ti link na <strong>" + esc(mejl) + "</strong>. Otvori mejl na ovom uređaju i klikni na link. Ova stranica može da ostane otvorena."); window.scrollTo(0, 0);
+        kodZapamti(mejl); ekranKod(mejl); window.scrollTo(0, 0);
       }).catch(function (err) {
-        console.error(err); dugme.disabled = false; dugme.textContent = "Pošalji mi link";
-        ekranUlaz("Link nije poslat. Proveri da li je mejl tačno upisan, pa probaj ponovo."); window.scrollTo(0, 0);
+        console.error(err); dugme.disabled = false; dugme.textContent = "Pošalji mi kod";
+        ekranUlaz("Kod nije poslat. Proveri da li je mejl tačno upisan, pa probaj ponovo za minut.", mejl); window.scrollTo(0, 0);
       });
     });
   }
@@ -2715,7 +2755,7 @@
       if (!SADRZAJ_UCITAN) return pripremi().then(prikazi);
       return baza.pristup().then(function (r) { nastavi(prosiri(r)); }).catch(function () { nastavi([]); });
     }
-    if (!korisnik) { SADRZAJ_UCITAN = false; JE_UREDNIK = false; return ekranUlaz(); }
+    if (!korisnik) { SADRZAJ_UCITAN = false; JE_UREDNIK = false; var ck = kodCeka(); return ck ? ekranKod(ck.mejl) : ekranUlaz(); }
     if (!SADRZAJ_UCITAN) return pripremi().then(prikazi);
     // Upitnik: dok se proverava ili dok je na ekranu, ništa drugo ne sme da ga prekrije
     // (posle ulaska preko linka Supabase pozove prikazi više puta zaredom).

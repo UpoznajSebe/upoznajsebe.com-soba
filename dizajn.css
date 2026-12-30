@@ -242,3 +242,10 @@ label.oznaka,.oznaka{font-size:15px;letter-spacing:0;text-transform:none}
   .ulaz-puna .ulaz-naslov{padding-bottom:170px}
   .ulaz2 .ulaz-cena{margin-top:-120px!important}
 }
+
+/* Ulaz kodom iz mejla */
+.ulaz-kod .ulaz-forma2{margin-top:-60px;position:relative}
+input.polje-kod{text-align:center;font-size:26px;letter-spacing:.12em}
+input.polje-kod::placeholder{font-size:17px;letter-spacing:0}
+.ulaz2.ulaz-kod .ulaz-vrh.ulaz-puna{min-height:44vh;min-height:44svh}
+.ulaz-kod .ulaz-puna .ulaz-naslov{padding-top:24px;padding-bottom:88px}
