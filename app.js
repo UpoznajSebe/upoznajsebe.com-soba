@@ -1905,6 +1905,7 @@
     okvirPlacanja(o, "#/ponuda/" + o.id, upl ? "Kako želiš da <em>platiš?</em>" : "Još samo <em>plaćanje.</em>",
       '<p class="tekst">' + esc(o.naziv) + " · " + esc(o.cena || o.cenaRate || "") + (o.kupi && o.cenaRate ? " ili " + esc(o.cenaRate) : "") + "</p>", kartica + uplatnica);
   }
+  var BREVO_OBRAZAC = /^https:\/\/[a-z0-9]+\.sibforms\.com\/serve\/[\w=-]+$/i;
   var UPLATA_KLJUC = "soba_uplatnica";
   function uplataCitaj() { try { return JSON.parse(sessionStorage.getItem(UPLATA_KLJUC)) || {}; } catch (_) { return {}; } }
   function noviPoziv() {
@@ -1928,13 +1929,16 @@
       if (ime.length < 3) { g.textContent = "Upiši ime i prezime."; document.getElementById("u-ime").focus(); return; }
       if (!/^\S+@\S+\.\S+$/.test(mejl)) { g.textContent = "Proveri mejl, na njega ti stiže pristup."; document.getElementById("u-mejl").focus(); return; }
       var dug = e.target.querySelector("button"); dug.disabled = true; dug.textContent = "Pripremam podatke...";
-      var poziv = noviPoziv(), z = { ponuda: o.id, poziv: poziv, ime: ime, mejl: mejl, javljeno: false };
+      var poziv = noviPoziv(), z = { ponuda: o.id, poziv: poziv, ime: ime, mejl: mejl };
       var gotovo = function () { try { sessionStorage.setItem(UPLATA_KLJUC, JSON.stringify(z)); } catch (_) {} location.hash = "#/uplatnica/" + o.id + "/" + poziv; };
-      var kuda = uplatnicaPod().obavestenje;
-      if (DEMO || !/^https:\/\/formspree\.io\/f\/\w+$/.test(kuda || "")) return gotovo();
-      fetch(kuda, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
-        body: JSON.stringify({ _subject: "Uplatnica: " + o.naziv + " · " + ime, email: mejl, ime: ime, program: o.naziv, iznos: rsdIspis(iznosRsd(o.uplataRsd)), poziv_na_broj: poziv }) })
-        .then(function (r) { z.javljeno = r.ok; }).catch(function () {}).then(gotovo);
+      // Brevo obrazac (isti put kao Mapa korena): kontakt ulazi u listu, a automatizacija šalje mejlove.
+      var kuda = uplatnicaPod().brevo;
+      if (DEMO || !BREVO_OBRAZAC.test(kuda || "")) return gotovo();
+      var telo = new URLSearchParams();
+      telo.append("EMAIL", mejl); telo.append("UPL_IME", ime); telo.append("UPL_PROGRAM", o.naziv);
+      telo.append("UPL_IZNOS", rsdIspis(iznosRsd(o.uplataRsd))); telo.append("UPL_POZIV", poziv);
+      telo.append("email_address_check", ""); telo.append("locale", "en");
+      fetch(kuda, { method: "POST", mode: "no-cors", body: telo }).catch(function (err) { console.error(err); }).then(gotovo);
     });
   }
   function ucitajQr() {
@@ -1960,7 +1964,7 @@
       '<p class="tiho">Obavezno upiši poziv na broj. Po njemu znam da je uplata tvoja.</p>' +
       '<a class="podvuceno" href="mailto:' + encodeURIComponent(z.mejl || "") + "?subject=" + encodeURIComponent("Podaci za uplatu: " + o.naziv) + "&body=" + encodeURIComponent(pismo) + '">Pošalji sebi ove podatke na mejl</a></section>' +
       '<section class="nacin-dalje"><h2>Šta se dešava posle</h2><ol class="ponuda-koraci"><li>Uplata legne na račun.</li><li>' + esc(rokPristupa()) + "</li><li>Račun" + (z.mejl ? " ti stiže na " + esc(z.mejl) : " ti stiže na mejl") + ", a u Prostor ulaziš sa tim istim mejlom. Lozinka ti ne treba.</li></ol>" +
-      (z.javljeno ? "" : '<p class="tiho">Posle uplate mi pošalji potvrdu na <a href="mailto:' + esc(C.MEJL_PODRSKE) + "?subject=" + encodeURIComponent("Uplata " + poziv + " - " + o.naziv) + '">' + esc(C.MEJL_PODRSKE) + "</a>, da brže otvorim pristup.</p>") + "</section>");
+      ('<p class="tiho">Posle uplate mi pošalji potvrdu na <a href="mailto:' + esc(C.MEJL_PODRSKE) + "?subject=" + encodeURIComponent("Uplata " + poziv + " - " + o.naziv) + '">' + esc(C.MEJL_PODRSKE) + "</a>, da brže otvorim pristup.</p>") + "</section>");
     app.querySelectorAll("[data-kopiraj]").forEach(function (b) {
       b.addEventListener("click", function () {
         var ok = function () { b.textContent = "Kopirano"; setTimeout(function () { b.textContent = "Kopiraj"; }, 1800); };
@@ -2491,7 +2495,7 @@
       polje("up-racun", "Broj dinarskog računa", uplatnicaPod().racun, "text", "Sa crticama ili svih 18 cifara.") +
       polje("up-rok", "Kada otvaraš pristup", uplatnicaPod().rok || rokPristupa()) +
       polje("up-sifra", "Šifra plaćanja", uplatnicaPod().sifra || "221", "text", "Proveri sa knjigovođom.") +
-      polje("up-obavestenje", "Formspree adresa za obaveštenje", uplatnicaPod().obavestenje, "url", "Na nju ti stiže mejl kad neko izabere uplatnicu. Dok je prazno, kupac te sam obaveštava mejlom.") +
+      polje("up-brevo", "Adresa Brevo obrasca za uplatnicu", uplatnicaPod().brevo, "url", "Počinje sa https:// i sadrži sibforms.com/serve/. Preko nje kupac ulazi u Brevo listu. Dok je prazno, niko ne ulazi u Brevo.") +
       '<button class="dugme obrub" id="up-sacuvaj">Sačuvaj podatke za uplatu</button></section>';
     povezOtpremanje(mesto);
     mesto.querySelectorAll("[data-ponuda]").forEach(function (b) {
@@ -2521,10 +2525,10 @@
         }).catch(function (e) { console.error(e); javi("Nije napravljeno. Proveri internet i probaj ponovo.", true); });
     });
     document.getElementById("up-sacuvaj").addEventListener("click", function () {
-      var u = { primalac: vr("up-primalac"), racun: vr("up-racun"), rok: vr("up-rok"), sifra: vr("up-sifra"), obavestenje: vr("up-obavestenje") };
+      var u = { primalac: vr("up-primalac"), racun: vr("up-racun"), rok: vr("up-rok"), sifra: vr("up-sifra"), brevo: vr("up-brevo") };
       if (u.racun && !racun18(u.racun)) return javi("Broj računa nije ispravan. Proveri cifre.", true);
       if (u.sifra && !/^2\d\d$/.test(u.sifra)) return javi("Šifra plaćanja ima tri cifre i počinje sa 2.", true);
-      if (u.obavestenje && !/^https:\/\/formspree\.io\/f\/\w+$/.test(u.obavestenje)) return javi("Formspree adresa izgleda ovako: https://formspree.io/f/...", true);
+      if (u.brevo && !BREVO_OBRAZAC.test(u.brevo)) return javi("Adresa Brevo obrasca nije ispravna. Treba da sadrži sibforms.com/serve/", true);
       baza.sacuvajPodesavanje("uplatnica", u).then(function () { PODESAVANJA.uplatnica = u; javi("Podaci za uplatu su sačuvani."); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano.", true); });
     });
