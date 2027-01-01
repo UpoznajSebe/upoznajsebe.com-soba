@@ -249,3 +249,19 @@ input.polje-kod{text-align:center;font-size:26px;letter-spacing:.12em}
 input.polje-kod::placeholder{font-size:17px;letter-spacing:0}
 .ulaz2.ulaz-kod .ulaz-vrh.ulaz-puna{min-height:44vh;min-height:44svh}
 .ulaz-kod .ulaz-puna .ulaz-naslov{padding-top:24px;padding-bottom:88px}
+
+/* plaćanje: izbor kartice ili uplatnice */
+.placanje .okvir{max-width:604px;margin-left:auto;margin-right:auto;width:100%}
+.placanje-telo{display:flex;flex-direction:column;gap:20px;padding-top:8px}
+.placanje .nacin{display:flex;flex-direction:column;gap:16px;padding:26px 22px;margin:0}
+.nacin h2,.nacin-dalje h2{font-size:30px}
+.nacin-iznos{font:400 34px/1.1 var(--serif);color:var(--ink);display:flex;flex-direction:column;gap:6px}.nacin-iznos .tiho{font-family:var(--sans)}
+.vodic{border-top:1px solid var(--bd);padding-top:14px}.vodic summary{cursor:pointer;font-weight:500;color:var(--pl);min-height:44px;display:flex;align-items:center;text-decoration:underline;text-decoration-color:#B9C0B9;text-underline-offset:5px}
+.vodic dl{margin:8px 0 12px;display:grid;gap:12px}.vodic dt{font-weight:600}.vodic dd{margin:2px 0 0;color:var(--tx)}
+.placanje .polje-ured label{font-size:15px;letter-spacing:0;text-transform:none;color:var(--tx)}.placanje .polje-ured input{font-size:17px;border-radius:14px;min-height:54px;font-weight:400}
+.placanje .javi:empty{display:none}
+.qr-mesto{display:flex;flex-direction:column;align-items:center;gap:4px;min-height:120px;justify-content:center}.qr-mesto img{width:min(260px,100%);height:auto;image-rendering:pixelated}
+.placanje [hidden]{display:none}
+.placanje .u-podaci{gap:0}.u-podaci .tiho{margin-top:14px}.u-podaci .podvuceno{margin-top:8px}
+.u-red{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 0;border-bottom:1px solid var(--bd)}.u-red>div{display:flex;flex-direction:column;gap:2px}.u-red .tiho{margin:0}.u-red strong{font-weight:500;font-size:17px;overflow-wrap:anywhere}.u-red button{background:none;border:0;cursor:pointer;min-height:44px;flex:none}
+.placanje-pitanja{text-align:center;padding:8px 0 28px}

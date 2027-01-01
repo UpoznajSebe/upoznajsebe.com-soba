@@ -1803,6 +1803,7 @@
     Object.keys(izmene).forEach(function (k) { if (izmene[k] !== "" && izmene[k] != null) o[k] = izmene[k]; });
     if (izmene.kupi !== undefined) o.kupi = izmene.kupi;
     if (izmene.kupiRate !== undefined) o.kupiRate = izmene.kupiRate;
+    if (izmene.uplataRsd !== undefined) o.uplataRsd = izmene.uplataRsd;
     var p = program(id), b = S.biblioteka.filter(function (x) { return x.program === id; })[0];
     o.id = id; o.naziv = izmene.naziv || (p ? p.naziv : b ? b.naziv : id); o.slika = izmene.slika || (p ? p.slika : b ? b.slika : "slike/more/01.jpg");
     o.skrivena = !!izmene.skrivena;
@@ -1817,7 +1818,7 @@
     var stavke = vidljivePonude();
     var h = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhPonude() +
       '<div class="okvir pozdrav"><div class="nadnaslov">Prostor Upoznaj Sebe</div><h1>Pridruži <em>se.</em></h1>' +
-      '<p class="tekst">Pristup Prostoru donosi video meseca, tekstove i sve relaksacije. Programe kupuješ posebno, i bez mesečnog pristupa. Plaćaš karticom, a ulaziš preko linka na mejl, bez lozinke.</p></div>' +
+      '<p class="tekst">Pristup Prostoru donosi video meseca, tekstove i sve relaksacije. Programe kupuješ posebno, i bez mesečnog pristupa. ' + (stavke.some(imaUplatnicu) ? "Plaćaš karticom ili uplatnicom" : "Plaćaš karticom") + ', a ulaziš preko mejla, bez lozinke.</p></div>' +
       '<section class="okvir ponuda-lista">' + stavke.map(function (o) {
         var imam = pristup.indexOf(o.id) >= 0;
         return '<a class="ponuda-kartica" href="#/ponuda/' + esc(o.id) + '"><img src="' + esc(o.slika) + '" alt=""><span class="ponuda-tekst">' +
@@ -1833,9 +1834,8 @@
     var otvori = program(o.id) ? "#/program/" + o.id : "#/biblioteka/" + o.id;
     var dobijas = String(o.dobijas || "").split(/\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     var dugme = imam ? '<a class="dugme" href="' + otvori + '">Otvori, već je tvoj</a>'
-      : (o.kupi ? '<a class="dugme" href="' + esc(o.kupi) + '">' + (o.kupiRate ? "Plati odjednom · " : "Kupi · ") + esc(o.cena || "") + "</a>" : "") +
-        (o.kupiRate ? '<a class="dugme obrub" href="' + esc(o.kupiRate) + '">Na rate · ' + esc(o.cenaRate || "") + "</a>" : "") +
-        (!o.kupi && !o.kupiRate ? '<span class="dugme obrub" aria-disabled="true" style="opacity:.6;cursor:default">Uskoro</span>' : "");
+      : prodajeSe(o) ? '<a class="dugme" href="#/placanje/' + esc(o.id) + '">Kupi</a>'
+      : '<span class="dugme obrub" aria-disabled="true" style="opacity:.6;cursor:default">Uskoro</span>';
     app.innerHTML = '<main class="ekran ponuda' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhPonude() +
       '<div class="ponuda-slika"><img src="' + esc(o.slika) + '" alt=""></div>' +
       '<div class="okvir pozdrav"><a class="malo-dugme" href="#/ponuda">← Svi programi</a><h1>' + esc(o.naziv) + "</h1>" +
@@ -1849,9 +1849,138 @@
       '</div><aside class="strana kolona"><section class="ponuda-kupi">' +
       '<span class="cena-velika">' + esc(o.cena || "") + "</span>" + (o.cenaRate ? '<span class="tiho">ili ' + esc(o.cenaRate) + "</span>" : "") +
       (o.nacin ? '<p class="tiho">' + esc(o.nacin) + "</p>" : "") + dugme +
-      (imam ? "" : '<ol class="ponuda-koraci"><li>Plaćaš karticom preko sigurne stranice za plaćanje.</li><li>Za minut ti stiže mejl „Tvoj Prostor je otvoren“.</li><li>Klikneš na dugme u mejlu i ulaziš. Lozinka ti ne treba.</li></ol>' +
-        '<p class="tiho">Imaš kod za popust? Upisuješ ga na stranici za plaćanje.' + (o.pretplata ? " Pretplatu otkazuješ kad želiš." : "") + "</p>") +
+      (imam ? "" : '<ol class="ponuda-koraci"><li>' + (imaUplatnicu(o) ? "Biraš: karticom, ili uplatnicom iz Srbije." : "Plaćaš karticom preko sigurne stranice za plaćanje.") +
+        "</li><li>" + (imaUplatnicu(o) ? "Karticom se pristup otvara odmah, a uplatnicom kad uplata legne." : "Za minut ti stiže mejl „Tvoj Prostor je otvoren“.") + "</li><li>Ulaziš preko mejla. Lozinka ti ne treba.</li></ol>" +
+        (o.pretplata ? '<p class="tiho">Pretplatu otkazuješ kad želiš.</p>' : "")) +
       '<p class="tiho">Pitanja: <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a></p></section></aside></div></main>" + (korisnik ? meni("prog") : "");
+  }
+  /* ---------- plaćanje: izbor između kartice (Polar) i uplatnice ----------
+     #/placanje/<ponuda>        izbor načina plaćanja
+     #/uplatnica/<ponuda>       ime i mejl
+     #/uplatnica/<ponuda>/<br>  podaci za uplatu i QR kod
+     Uplatnica se vidi tek kad su u Uređivanju upisani račun i iznos u dinarima. */
+  function uplatnicaPod() { return PODESAVANJA.uplatnica || {}; }
+  // "165-5574-12" ili 18 cifara u zapis od 18 cifara; prazno ako kontrolni broj nije ispravan.
+  function racun18(t) {
+    t = String(t || "").replace(/\s/g, "");
+    var d = t.split("-"), c = "";
+    if (d.length === 3 && /^\d{3}$/.test(d[0]) && /^\d{1,13}$/.test(d[1]) && /^\d{2}$/.test(d[2])) c = d[0] + d[1].padStart(13, "0") + d[2];
+    else if (/^\d{18}$/.test(t)) c = t;
+    if (!c) return "";
+    var o = 0; for (var i = 0; i < c.length; i++) o = (o * 10 + +c[i]) % 97;
+    return o === 1 ? c : "";
+  }
+  function racunIspis(c) { return c.slice(0, 3) + "-" + c.slice(3, 16) + "-" + c.slice(16); }
+  function iznosRsd(t) {
+    t = String(t || "").replace(/[^\d.,]/g, "");
+    t = t.indexOf(",") >= 0 ? t.replace(/\./g, "").replace(",", ".") : t.replace(/\.(?=\d{3}(\D|$))/g, "");
+    var n = Math.round(parseFloat(t) * 100) / 100; return n > 0 ? n : 0;
+  }
+  function rsdIspis(n) { var s = n.toFixed(2).split("."); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ".") + "," + s[1] + " RSD"; }
+  function prodajeSe(o) { return !!(o.kupi || o.kupiRate); }
+  function imaUplatnicu(o) { var u = uplatnicaPod(); return prodajeSe(o) && !!u.primalac && !!racun18(u.racun) && iznosRsd(o.uplataRsd) > 0; }
+  function rokPristupa() { return uplatnicaPod().rok || "Pristup ti otvaram najkasnije jedan radni dan pošto uplata legne."; }
+  function okvirPlacanja(o, nazad, naslov, uvod, telo) {
+    app.innerHTML = '<main class="ekran ponuda placanje' + (korisnik ? "" : " bez-menija") + '">' + demoTraka() + vrhPonude() +
+      '<div class="okvir pozdrav"><a class="malo-dugme" href="' + esc(nazad) + '">← Nazad</a><h1>' + naslov + "</h1>" + uvod + "</div>" +
+      '<div class="okvir placanje-telo">' + telo + '<p class="tiho placanje-pitanja">Pitanja: <a href="mailto:' + esc(C.MEJL_PODRSKE) + '">' + esc(C.MEJL_PODRSKE) + "</a></p></div></main>" + (korisnik ? meni("prog") : "");
+  }
+  function ekranPlacanje(o, pristup) {
+    if (!prodajeSe(o) || pristup.indexOf(o.id) >= 0) { location.hash = "#/ponuda/" + o.id; return; }
+    var upl = imaUplatnicu(o);
+    var kartica = '<section class="kartica nacin"><h2>Karticom</h2><p class="tekst">Pristup dobijaš odmah. Za sve zemlje.</p>' +
+      (o.kupi ? '<a class="dugme" href="' + esc(o.kupi) + '">Plati karticom · ' + esc(o.cena || "") + "</a>" : "") +
+      (o.kupiRate ? '<a class="dugme' + (o.kupi ? " obrub" : "") + '" href="' + esc(o.kupiRate) + '">Karticom na rate · ' + esc(o.cenaRate || "") + "</a>" : "") +
+      '<p class="tiho">Plaćanje ide preko Polara, međunarodne platforme za naplatu. Broj tvoje kartice ja ne vidim i ne čuvam.' + (o.pretplata ? " Otkazuješ kad želiš." : "") + "</p>" +
+      '<details class="vodic"><summary>Stranica je na engleskom. Šta gde upisuješ?</summary><dl>' +
+      "<dt>Email</dt><dd>Tvoj mejl. Na njega stiže ulaz u Prostor.</dd>" +
+      "<dt>Cardholder name</dt><dd>Ime i prezime kao na kartici.</dd>" +
+      "<dt>Billing address</dt><dd>Prvo izaberi svoju državu, pa popuni ostalo što te pita.</dd>" +
+      "<dt>Podaci sa kartice</dt><dd>Broj kartice, datum isteka i tri cifre sa poleđine.</dd></dl>" +
+      '<p class="tiho">Na kraju klikneš na dugme na dnu stranice.</p></details></section>';
+    var uplatnica = upl ? '<section class="kartica nacin"><h2>Uplatnicom ili QR kodom</h2><p class="tekst">Iz aplikacije svoje banke, u banci ili u pošti. Za uplate iz Srbije.</p>' +
+      '<p class="nacin-iznos">' + esc(rsdIspis(iznosRsd(o.uplataRsd))) + (o.uplataOpis ? '<span class="tiho">' + esc(o.uplataOpis) + "</span>" : "") + "</p>" +
+      '<a class="dugme obrub" href="#/uplatnica/' + esc(o.id) + '">Prikaži podatke za uplatu</a>' +
+      '<p class="tiho">' + esc(rokPristupa()) + "</p></section>" : "";
+    okvirPlacanja(o, "#/ponuda/" + o.id, upl ? "Kako želiš da <em>platiš?</em>" : "Još samo <em>plaćanje.</em>",
+      '<p class="tekst">' + esc(o.naziv) + " · " + esc(o.cena || o.cenaRate || "") + (o.kupi && o.cenaRate ? " ili " + esc(o.cenaRate) : "") + "</p>", kartica + uplatnica);
+  }
+  var UPLATA_KLJUC = "soba_uplatnica";
+  function uplataCitaj() { try { return JSON.parse(sessionStorage.getItem(UPLATA_KLJUC)) || {}; } catch (_) { return {}; } }
+  function noviPoziv() {
+    var d = new Date(), dva = function (n) { return String(n).padStart(2, "0"); };
+    return String(d.getFullYear()).slice(2) + dva(d.getMonth() + 1) + dva(d.getDate()) + String(Math.floor(1000 + Math.random() * 9000));
+  }
+  function ekranUplatnicaForma(o, pristup) {
+    if (!imaUplatnicu(o) || pristup.indexOf(o.id) >= 0) { location.hash = "#/placanje/" + o.id; return; }
+    var pre = uplataCitaj();
+    okvirPlacanja(o, "#/placanje/" + o.id, "Na koji mejl da ti <em>otvorim pristup?</em>",
+      '<p class="tekst">' + esc(o.naziv) + " · " + esc(rsdIspis(iznosRsd(o.uplataRsd))) + "</p>",
+      '<form class="kartica nacin" id="uplata-forma" novalidate>' +
+      '<div class="polje-ured"><label for="u-ime">Ime i prezime</label><input id="u-ime" type="text" autocomplete="name" value="' + esc(pre.ime || "") + '"></div>' +
+      '<div class="polje-ured"><label for="u-mejl">Mejl</label><input id="u-mejl" type="email" inputmode="email" autocomplete="email" value="' + esc(pre.mejl || (korisnik && korisnik.email) || "") + '"></div>' +
+      '<p class="javi greska" id="u-greska" role="alert"></p>' +
+      '<button class="dugme" type="submit">Prikaži podatke za uplatu</button>' +
+      '<p class="tiho">Ime i mejl koristim samo da prepoznam uplatu, pošaljem ti račun i otvorim pristup.</p></form>');
+    document.getElementById("uplata-forma").addEventListener("submit", function (e) {
+      e.preventDefault();
+      var ime = vr("u-ime"), mejl = vr("u-mejl"), g = document.getElementById("u-greska");
+      if (ime.length < 3) { g.textContent = "Upiši ime i prezime."; document.getElementById("u-ime").focus(); return; }
+      if (!/^\S+@\S+\.\S+$/.test(mejl)) { g.textContent = "Proveri mejl, na njega ti stiže pristup."; document.getElementById("u-mejl").focus(); return; }
+      var dug = e.target.querySelector("button"); dug.disabled = true; dug.textContent = "Pripremam podatke...";
+      var poziv = noviPoziv(), z = { ponuda: o.id, poziv: poziv, ime: ime, mejl: mejl, javljeno: false };
+      var gotovo = function () { try { sessionStorage.setItem(UPLATA_KLJUC, JSON.stringify(z)); } catch (_) {} location.hash = "#/uplatnica/" + o.id + "/" + poziv; };
+      var kuda = uplatnicaPod().obavestenje;
+      if (DEMO || !/^https:\/\/formspree\.io\/f\/\w+$/.test(kuda || "")) return gotovo();
+      fetch(kuda, { method: "POST", headers: { Accept: "application/json", "Content-Type": "application/json" },
+        body: JSON.stringify({ _subject: "Uplatnica: " + o.naziv + " · " + ime, email: mejl, ime: ime, program: o.naziv, iznos: rsdIspis(iznosRsd(o.uplataRsd)), poziv_na_broj: poziv }) })
+        .then(function (r) { z.javljeno = r.ok; }).catch(function () {}).then(gotovo);
+    });
+  }
+  function ucitajQr() {
+    if (window.qrcode) return Promise.resolve();
+    return new Promise(function (ok, ne) { var s = document.createElement("script"); s.src = "qrcode.js?v=1"; s.onload = ok; s.onerror = ne; document.head.appendChild(s); });
+  }
+  function ekranUplatnicaPodaci(o, pristup, poziv) {
+    if (!/^\d{10}$/.test(poziv) || !imaUplatnicu(o)) { location.hash = "#/uplatnica/" + o.id; return; }
+    var u = uplatnicaPod(), racun = racun18(u.racun), iznos = iznosRsd(o.uplataRsd), svrha = String(o.naziv).slice(0, 35), sifra = /^2\d\d$/.test(u.sifra || "") ? u.sifra : "221";
+    var z = uplataCitaj(); if (z.poziv !== poziv) z = {};
+    var red = function (ime, vrednost, kopija) {
+      return '<div class="u-red"><div><span class="tiho">' + ime + "</span><strong>" + esc(vrednost) + "</strong></div>" +
+        (kopija ? '<button type="button" class="malo-dugme" data-kopiraj="' + esc(kopija) + '" aria-label="Kopiraj: ' + ime.toLowerCase() + '">Kopiraj</button>' : "") + "</div>";
+    };
+    var pismo = [o.naziv, "", "Primalac: " + u.primalac, "Račun: " + racunIspis(racun), "Iznos: " + rsdIspis(iznos), "Svrha uplate: " + svrha, "Poziv na broj: " + poziv, "Šifra plaćanja: " + sifra].join("\n");
+    okvirPlacanja(o, "#/placanje/" + o.id, "Podaci za <em>uplatu</em>",
+      '<p class="tekst">' + esc(o.naziv) + (o.uplataOpis ? " · " + esc(o.uplataOpis) : "") + "</p>",
+      '<section class="kartica nacin"><div class="qr-mesto" id="qr"></div>' +
+      '<p class="tekst">Skeniraj kod u aplikaciji svoje banke. Ako si na telefonu, sačuvaj sliku koda i otvori je u aplikaciji, ili prepiši podatke ispod.</p>' +
+      '<a class="dugme" id="qr-sacuvaj" hidden>Sačuvaj QR kod</a></section>' +
+      '<section class="kartica nacin u-podaci">' + red("Primalac", u.primalac, u.primalac) + red("Broj računa", racunIspis(racun), racunIspis(racun)) +
+      red("Iznos", rsdIspis(iznos), iznos.toFixed(2).replace(".", ",")) + red("Poziv na broj", poziv, poziv) + red("Svrha uplate", svrha, svrha) + red("Šifra plaćanja", sifra, "") +
+      '<p class="tiho">Obavezno upiši poziv na broj. Po njemu znam da je uplata tvoja.</p>' +
+      '<a class="podvuceno" href="mailto:' + encodeURIComponent(z.mejl || "") + "?subject=" + encodeURIComponent("Podaci za uplatu: " + o.naziv) + "&body=" + encodeURIComponent(pismo) + '">Pošalji sebi ove podatke na mejl</a></section>' +
+      '<section class="nacin-dalje"><h2>Šta se dešava posle</h2><ol class="ponuda-koraci"><li>Uplata legne na račun.</li><li>' + esc(rokPristupa()) + "</li><li>Račun" + (z.mejl ? " ti stiže na " + esc(z.mejl) : " ti stiže na mejl") + ", a u Prostor ulaziš sa tim istim mejlom. Lozinka ti ne treba.</li></ol>" +
+      (z.javljeno ? "" : '<p class="tiho">Posle uplate mi pošalji potvrdu na <a href="mailto:' + esc(C.MEJL_PODRSKE) + "?subject=" + encodeURIComponent("Uplata " + poziv + " - " + o.naziv) + '">' + esc(C.MEJL_PODRSKE) + "</a>, da brže otvorim pristup.</p>") + "</section>");
+    app.querySelectorAll("[data-kopiraj]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var ok = function () { b.textContent = "Kopirano"; setTimeout(function () { b.textContent = "Kopiraj"; }, 1800); };
+        if (navigator.clipboard) navigator.clipboard.writeText(b.dataset.kopiraj).then(ok).catch(function () { b.textContent = "Nije uspelo"; });
+        else b.textContent = "Nije uspelo";
+      });
+    });
+    ucitajQr().then(function () {
+      var mesto = document.getElementById("qr"); if (!mesto) return;
+      qrcode.stringToBytes = function (s) { return Array.prototype.slice.call(new TextEncoder().encode(s)); };
+      var q = qrcode(0, "M");
+      q.addData(["K:PR", "V:01", "C:1", "R:" + racun, "N:" + String(u.primalac).slice(0, 70), "I:RSD" + iznos.toFixed(2).replace(".", ","), "SF:" + sifra, "S:" + svrha, "RO:00" + poziv].join("|"));
+      q.make();
+      var n = q.getModuleCount(), k = 10, rub = 4, p = document.createElement("canvas"), c = p.getContext("2d");
+      p.width = p.height = (n + rub * 2) * k; c.fillStyle = "#fff"; c.fillRect(0, 0, p.width, p.height); c.fillStyle = "#000";
+      for (var r = 0; r < n; r++) for (var s = 0; s < n; s++) if (q.isDark(r, s)) c.fillRect((s + rub) * k, (r + rub) * k, k, k);
+      var url = p.toDataURL("image/png"), d = document.getElementById("qr-sacuvaj");
+      mesto.innerHTML = '<img src="' + url + '" alt="QR kod za uplatu"><span class="tiho">NBS IPS QR</span>';
+      d.href = url; d.download = "uplata-" + poziv + ".png"; d.hidden = false;
+    }).catch(function () { var m = document.getElementById("qr"); if (m) m.innerHTML = '<p class="tiho">QR kod se nije učitao. Upiši podatke ispod.</p>'; });
   }
   function ekranHvala() {
     app.innerHTML = '<main class="ekran bez-menija">' + demoTraka() + vrhPonude() +
@@ -2345,6 +2474,8 @@
       polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 19 € mesečno") +
       polje("po-kupirate", "Link za kupovinu na rate (nije obavezno)", o.kupiRate, "url") +
       polje("po-cenarate", "Cena na rate (nije obavezno)", o.cenaRate, "text", "Npr. 4 × 60 €") +
+      polje("po-uplatarsd", "Iznos uplatnicom u dinarima (nije obavezno)", o.uplataRsd, "text", "Npr. 26.900. Dok je prazno, uplatnica se ne nudi za ovu ponudu.") +
+      polje("po-uplataopis", "Šta ta uplata pokriva", o.uplataOpis, "text", "Npr. ceo program odjednom, ili prva 3 modula.") +
       polje("po-nacin", "Kako se plaća", o.nacin, "text") +
       polje("po-podnaslov", "Podnaslov", o.podnaslov) +
       polje("po-zakoga", "Za koga je", o.zaKoga, "dugo") +
@@ -2353,7 +2484,15 @@
       poljeFajl("po-uvod", "Tvoj uvod: video ili audio o ovom proizvodu", poljePonude(o, "uvod", ""), "ponuda", "audio/*", "Nalepi YouTube (Unlisted) ili Vimeo link za video. Audio (mp3, m4a) otpremi ovde. Stoji na vrhu stranice pod naslovom Reč od Milice.") +
       polje("po-utisci", "Utisci (svaki utisak odvojen praznim redom; poslednji red počinje crticom, npr. - Polaznica radionice)", poljePonude(o, "utisci", UTISCI_OSNOVNI), "dugo") +
       polje("po-pitanja", "Česta pitanja (pitanje u prvom redu, odgovor ispod, pa prazan red)", poljePonude(o, "pitanja", osnovnaPitanja(o)), "dugo") +
-      '<button class="dugme" id="po-sacuvaj">Sačuvaj stranicu</button></section>';
+      '<button class="dugme" id="po-sacuvaj">Sačuvaj stranicu</button></section>' +
+      '<section class="ured-blok forma-ured"><div class="nadnaslov">Uplatnica: podaci za uplatu</div>' +
+      '<p class="tiho">Isti za sve ponude. Vidi ih svako ko izabere uplatnicu.</p>' +
+      polje("up-primalac", "Primalac", uplatnicaPod().primalac, "text", "Naziv radnje tačno kao u banci.") +
+      polje("up-racun", "Broj dinarskog računa", uplatnicaPod().racun, "text", "Sa crticama ili svih 18 cifara.") +
+      polje("up-rok", "Kada otvaraš pristup", uplatnicaPod().rok || rokPristupa()) +
+      polje("up-sifra", "Šifra plaćanja", uplatnicaPod().sifra || "221", "text", "Proveri sa knjigovođom.") +
+      polje("up-obavestenje", "Formspree adresa za obaveštenje", uplatnicaPod().obavestenje, "url", "Na nju ti stiže mejl kad neko izabere uplatnicu. Dok je prazno, kupac te sam obaveštava mejlom.") +
+      '<button class="dugme obrub" id="up-sacuvaj">Sačuvaj podatke za uplatu</button></section>';
     povezOtpremanje(mesto);
     mesto.querySelectorAll("[data-ponuda]").forEach(function (b) {
       b.addEventListener("click", function () { izabranaPonuda = b.dataset.ponuda; uredPonuda(mesto); });
@@ -2381,11 +2520,20 @@
           javi("Ponuda je napravljena i za sada je skrivena. Popuni stranicu, " + (vrsta === "program" ? "dodaj module u Sadržaju" : "otpremi snimak u Biblioteci") + ", nalepi Polar linkove i skini kvačicu Sakrij.");
         }).catch(function (e) { console.error(e); javi("Nije napravljeno. Proveri internet i probaj ponovo.", true); });
     });
+    document.getElementById("up-sacuvaj").addEventListener("click", function () {
+      var u = { primalac: vr("up-primalac"), racun: vr("up-racun"), rok: vr("up-rok"), sifra: vr("up-sifra"), obavestenje: vr("up-obavestenje") };
+      if (u.racun && !racun18(u.racun)) return javi("Broj računa nije ispravan. Proveri cifre.", true);
+      if (u.sifra && !/^2\d\d$/.test(u.sifra)) return javi("Šifra plaćanja ima tri cifre i počinje sa 2.", true);
+      if (u.obavestenje && !/^https:\/\/formspree\.io\/f\/\w+$/.test(u.obavestenje)) return javi("Formspree adresa izgleda ovako: https://formspree.io/f/...", true);
+      baza.sacuvajPodesavanje("uplatnica", u).then(function () { PODESAVANJA.uplatnica = u; javi("Podaci za uplatu su sačuvani."); })
+        .catch(function (e) { console.error(e); javi("Nije sačuvano.", true); });
+    });
     document.getElementById("po-sacuvaj").addEventListener("click", function () {
       var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {}));
       var ranije = sve[o.id] || {};
-      sve[o.id] = { vrsta: ranije.vrsta, naziv: vr("po-naziv"), slika: vr("po-slika"), skrivena: document.getElementById("po-skrivena").checked, kupi: vr("po-kupi"), cena: vr("po-cena"), kupiRate: vr("po-kupirate"), cenaRate: vr("po-cenarate"), nacin: vr("po-nacin"), podnaslov: vr("po-podnaslov"), zaKoga: vr("po-zakoga"), opis: vr("po-opis"), dobijas: document.getElementById("po-dobijas").value.trim(),
+      sve[o.id] = { vrsta: ranije.vrsta, naziv: vr("po-naziv"), slika: vr("po-slika"), skrivena: document.getElementById("po-skrivena").checked, kupi: vr("po-kupi"), cena: vr("po-cena"), kupiRate: vr("po-kupirate"), cenaRate: vr("po-cenarate"), uplataRsd: vr("po-uplatarsd"), uplataOpis: vr("po-uplataopis"), nacin: vr("po-nacin"), podnaslov: vr("po-podnaslov"), zaKoga: vr("po-zakoga"), opis: vr("po-opis"), dobijas: document.getElementById("po-dobijas").value.trim(),
         uvod: vr("po-uvod"), utisci: document.getElementById("po-utisci").value.trim(), pitanja: document.getElementById("po-pitanja").value.trim() };
+      if (sve[o.id].uplataRsd && !iznosRsd(sve[o.id].uplataRsd)) return javi("Iznos u dinarima upiši kao broj, npr. 26.900", true);
       if ([sve[o.id].kupi, sve[o.id].kupiRate].some(function (l) { return l && !/^https:\/\//.test(l); })) return javi("Link za kupovinu mora da počinje sa https://", true);
       baza.sacuvajPodesavanje("ponuda", sve).then(function () { PODESAVANJA.ponuda = sve; javi("Stranica je sačuvana."); })
         .catch(function (e) { console.error(e); javi("Nije sačuvano.", true); });
@@ -2744,11 +2892,13 @@
       if (korisnik && !SADRZAJ_UCITAN) return pripremi().then(prikazi);
       return ekranBlog(put[1]);
     }
-    if (put[0] === "ponuda" || put[0] === "hvala") {
+    if (["ponuda", "hvala", "placanje", "uplatnica"].indexOf(put[0]) >= 0) {
       window.scrollTo(0, 0);
       if (put[0] === "hvala") return ekranHvala();
       var nastavi = function (pristup) {
         var o = put[1] && ponudaZa(put[1]);
+        if (o && put[0] === "placanje") return ekranPlacanje(o, pristup);
+        if (o && put[0] === "uplatnica") return put[2] ? ekranUplatnicaPodaci(o, pristup, put[2]) : ekranUplatnicaForma(o, pristup);
         return o ? ekranPonudaJedna(o, pristup) : ekranPonuda(pristup);
       };
       if (!korisnik) return nastavi([]);
