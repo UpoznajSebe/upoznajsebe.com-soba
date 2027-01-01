@@ -809,7 +809,7 @@
       '<div class="okvir ulaz-naslov"><h1>Uđi u<br><em>Prostor.</em></h1><p>' + esc((PODESAVANJA.naslovna && PODESAVANJA.naslovna.recenicaUlaz) || "Mesto na koje dolaziš kad hoćeš da razumeš odakle ti ono što danas osećaš.") + "</p></div>" + "</div>" +
       (poruka ? '<div class="okvir"><div class="poruka poruka-gore" role="status">' + poruka + "</div></div>" : "") +
       (o.skrivena ? "" : '<section class="kartica ulaz-cena" aria-label="Pristup Prostoru"><div class="red-cena"><span><span class="nadnaslov">Pristup Prostoru</span><span class="cena-broj">' + esc(cena) + '</span></span><span class="tiho">mesečno<br>otkažeš kad hoćeš</span></div>' +
-        '<a class="dugme strela" href="' + esc(o.kupi || "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi</a></section>') +
+        '<a class="dugme strela" href="' + (o.kupi ? "#/placanje/mesecna-soba" : "#/ponuda/mesecna-soba") + '">Otvori svoj pristup</a><a class="tihi-link" href="#/ponuda">Svi programi</a></section>') +
       '<section class="okvir ulaz-blok"><h2>Kako ulaziš</h2><div class="koraci">' +
       [["kart", "Platiš karticom", "Upišeš mejl i karticu, traje minut.", ""], ["mejl", "Otvoriš mejl", "Odmah ti stiže dugme za ulaz.", "bre"], ["vrata", "Unutra si", "Lozinka ne postoji, ulaziš samo mejlom.", ""]].map(korakHtml).join("") + "</div></section>" +
       '<section class="okvir ulaz-blok"><h2>Šta te čeka <em>unutra</em></h2><div class="plocice2">' +
