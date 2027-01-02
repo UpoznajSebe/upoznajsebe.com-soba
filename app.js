@@ -711,7 +711,7 @@
     koren: [
       "Šta ako mi bude teško dok gledam?\nSvaki modul počinje kratkom pauzom za disanje i možeš da staneš kad god želiš. Program je edukativan i ne zamenjuje rad sa stručnjakom. Ako ti je sada veoma teško, potraži podršku uživo.",
       "Kojim tempom idem?\nSvojim. Devet modula, svaki ima video, zadatak za nedelju i stranu u dnevniku. Pristup imaš 3 godine, pa možeš da se vraćaš koliko god puta želiš.",
-      "Kako funkcionišu rate?\nPlaćaš 4 rate po 60 €, jednom mesečno. Sa svakom ratom otvara se novi deo programa. Rate se naplaćuju same.",
+      "Kako funkcionišu rate?\nPlaćaš 4 jednake rate, jednom mesečno. Sa svakom ratom otvara se novi deo programa. Rate se naplaćuju same.",
       "Šta dobijam uz program?\n6 meseci pristupa Prostoru: svakog meseca novi video, tekstovi i vežba. Na početku te čeka i kratak test koji pokazuje na koji modul da zastaneš duže."
     ].join("\n\n"),
     "mesecna-soba": [
@@ -1792,10 +1792,13 @@
     Object.keys(PODESAVANJA.ponuda || {}).forEach(function (id) { if (l.indexOf(id) < 0) l.push(id); });
     return l.filter(function (id) { return !jeRelaksacija(id); });
   }
-  function vidljivePonude() { return redosledPonude().map(ponudaZa).filter(function (o) { return o && !o.skrivena; }); }
-  function ponudaZa(id) {
+  function vidljivePonude() { return redosledPonude().map(function (id) { return ponudaZa(id); }).filter(function (o) { return o && !o.skrivena; }); }
+  // Glavna cena je u dinarima, evro važi za kupce van Srbije (Polar prikazuje valutu prema zemlji kupca).
+  // Menja se u Uređivanju; ako je dinarska cena prazna, prikazuje se samo evro.
+  var DINARI = { koren: { cena: "26.900 RSD", rate: "4 × 7.050\u00a0RSD" }, povratak: { cena: "4.700 RSD mesečno", rate: "" }, "mesecna-soba": { cena: "2.250 RSD mesečno", rate: "" } };
+  function ponudaZa(id, sirovo) {
     // Relaksacije se više ne prodaju posebno: njihova stranica vodi na pristup Prostoru.
-    if (jeRelaksacija(id)) return ponudaZa("mesecna-soba");
+    if (jeRelaksacija(id)) return ponudaZa("mesecna-soba", sirovo);
     var izmene = (PODESAVANJA.ponuda || {})[id] || {};
     var osnovno = (OSNOVNI.ponuda || {})[id] || ((PODESAVANJA.ponuda || {})[id] ? {} : null);
     if (!osnovno) return null;
@@ -1808,6 +1811,13 @@
     o.id = id; o.naziv = izmene.naziv || (p ? p.naziv : b ? b.naziv : id); o.slika = izmene.slika || (p ? p.slika : b ? b.slika : "slike/more/01.jpg");
     o.skrivena = !!izmene.skrivena;
     o.pretplata = /mese/i.test(o.cena || "");
+    var din = DINARI[id] || {};
+    o.cenaDin = izmene.cenaDin !== undefined ? izmene.cenaDin : din.cena || "";
+    o.rateDin = izmene.rateDin !== undefined ? izmene.rateDin : din.rate || "";
+    if (!sirovo && o.cenaDin) {
+      o.cenaVan = (o.cena || "") + (o.cenaRate && o.rateDin ? " ili " + o.cenaRate : "");
+      o.cena = o.cenaDin; o.cenaRate = o.rateDin;
+    }
     return o;
   }
   function vrhPonude() {
@@ -1848,6 +1858,7 @@
       htmlUtisaka(poljePonude(o, "utisci", UTISCI_OSNOVNI)) + htmlPitanja(poljePonude(o, "pitanja", osnovnaPitanja(o))) +
       '</div><aside class="strana kolona"><section class="ponuda-kupi">' +
       '<span class="cena-velika">' + esc(o.cena || "") + "</span>" + (o.cenaRate ? '<span class="tiho">ili ' + esc(o.cenaRate) + "</span>" : "") +
+      (o.cenaVan ? '<span class="tiho">Van Srbije: ' + esc(o.cenaVan) + "</span>" : "") +
       (o.nacin ? '<p class="tiho">' + esc(o.nacin) + "</p>" : "") + dugme +
       (imam ? "" : '<ol class="ponuda-koraci"><li>' + (imaUplatnicu(o) ? "Biraš: karticom, ili uplatnicom iz Srbije." : "Plaćaš karticom preko sigurne stranice za plaćanje.") +
         "</li><li>" + (imaUplatnicu(o) ? "Karticom se pristup otvara odmah, a uplatnicom kad uplata legne." : "Za minut ti stiže mejl „Tvoj Prostor je otvoren“.") + "</li><li>Ulaziš preko mejla. Lozinka ti ne treba.</li></ol>" +
@@ -1891,7 +1902,7 @@
     var kartica = '<section class="kartica nacin"><h2>Karticom</h2><p class="tekst">Pristup dobijaš odmah. Za sve zemlje.</p>' +
       (o.kupi ? '<a class="dugme" href="' + esc(o.kupi) + '">Plati karticom · ' + esc(o.cena || "") + "</a>" : "") +
       (o.kupiRate ? '<a class="dugme' + (o.kupi ? " obrub" : "") + '" href="' + esc(o.kupiRate) + '">Karticom na rate · ' + esc(o.cenaRate || "") + "</a>" : "") +
-      '<p class="tiho">Plaćanje ide preko Polara, međunarodne platforme za naplatu. Broj tvoje kartice ja ne vidim i ne čuvam.' + (o.pretplata ? " Otkazuješ kad želiš." : "") + "</p>" +
+      '<p class="tiho">Plaćanje ide preko Polara, međunarodne platforme za naplatu. Broj tvoje kartice ja ne vidim i ne čuvam.' + (o.pretplata ? " Otkazuješ kad želiš." : "") + (o.cenaVan ? " Van Srbije plaćaš u evrima: " + esc(o.cenaVan) + "." : "") + "</p>" +
       '<details class="vodic"><summary>Stranica je na engleskom. Šta gde upisuješ?</summary><dl>' +
       "<dt>Email</dt><dd>Tvoj mejl. Na njega stiže ulaz u Prostor.</dd>" +
       "<dt>Cardholder name</dt><dd>Ime i prezime kao na kartici.</dd>" +
@@ -2456,7 +2467,7 @@
 
   var izabranaPonuda = "koren";
   function uredPonuda(mesto) {
-    var o = ponudaZa(izabranaPonuda) || ponudaZa("koren");
+    var o = ponudaZa(izabranaPonuda, true) || ponudaZa("koren", true);
     var jeProg = !!program(o.id) && !clanstvo(program(o.id));
     mesto.innerHTML = '<div class="cipovi" style="margin-bottom:24px">' + redosledPonude().map(function (id) {
         var x = ponudaZa(id); if (!x) return "";
@@ -2475,9 +2486,11 @@
       izbor("po-slika", "Slika", SLIKE, o.slika) +
       '<label class="potvrda-red"><input type="checkbox" id="po-skrivena"' + (o.skrivena ? " checked" : "") + "> Sakrij sa stranice Pridruži se (stranica i dalje radi preko direktnog linka)</label>" +
       polje("po-kupi", "Link za kupovinu u celosti (Polar checkout link)", o.kupi, "url", "Polar → Products → Checkout Links. Dok su oba linka prazna, na dugmetu piše „Uskoro“.") +
-      polje("po-cena", "Cena u celosti", o.cena, "text", "Npr. 229 € ili 19 € mesečno") +
+      polje("po-cenadin", "Cena u celosti, dinari", o.cenaDin, "text", "Glavna cena na sajtu, npr. 26.900 RSD. Mora da bude ista kao dinarska cena u Polaru.") +
+      polje("po-cena", "Cena u celosti, evri (za kupce van Srbije)", o.cena, "text", "Npr. 229 € ili 19 € mesečno") +
       polje("po-kupirate", "Link za kupovinu na rate (nije obavezno)", o.kupiRate, "url") +
-      polje("po-cenarate", "Cena na rate (nije obavezno)", o.cenaRate, "text", "Npr. 4 × 60 €") +
+      polje("po-ratedin", "Cena na rate, dinari (nije obavezno)", o.rateDin, "text", "Npr. 4 × 7.050 RSD") +
+      polje("po-cenarate", "Cena na rate, evri (nije obavezno)", o.cenaRate, "text", "Npr. 4 × 60 €") +
       polje("po-uplatarsd", "Iznos uplatnicom u dinarima (nije obavezno)", o.uplataRsd, "text", "Npr. 26.900. Dok je prazno, uplatnica se ne nudi za ovu ponudu.") +
       polje("po-uplataopis", "Šta ta uplata pokriva", o.uplataOpis, "text", "Npr. ceo program odjednom, ili prva 3 modula.") +
       polje("po-nacin", "Kako se plaća", o.nacin, "text") +
@@ -2535,7 +2548,7 @@
     document.getElementById("po-sacuvaj").addEventListener("click", function () {
       var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {}));
       var ranije = sve[o.id] || {};
-      sve[o.id] = { vrsta: ranije.vrsta, naziv: vr("po-naziv"), slika: vr("po-slika"), skrivena: document.getElementById("po-skrivena").checked, kupi: vr("po-kupi"), cena: vr("po-cena"), kupiRate: vr("po-kupirate"), cenaRate: vr("po-cenarate"), uplataRsd: vr("po-uplatarsd"), uplataOpis: vr("po-uplataopis"), nacin: vr("po-nacin"), podnaslov: vr("po-podnaslov"), zaKoga: vr("po-zakoga"), opis: vr("po-opis"), dobijas: document.getElementById("po-dobijas").value.trim(),
+      sve[o.id] = { vrsta: ranije.vrsta, naziv: vr("po-naziv"), slika: vr("po-slika"), skrivena: document.getElementById("po-skrivena").checked, kupi: vr("po-kupi"), cena: vr("po-cena"), kupiRate: vr("po-kupirate"), cenaRate: vr("po-cenarate"), cenaDin: vr("po-cenadin"), rateDin: vr("po-ratedin"), uplataRsd: vr("po-uplatarsd"), uplataOpis: vr("po-uplataopis"), nacin: vr("po-nacin"), podnaslov: vr("po-podnaslov"), zaKoga: vr("po-zakoga"), opis: vr("po-opis"), dobijas: document.getElementById("po-dobijas").value.trim(),
         uvod: vr("po-uvod"), utisci: document.getElementById("po-utisci").value.trim(), pitanja: document.getElementById("po-pitanja").value.trim() };
       if (sve[o.id].uplataRsd && !iznosRsd(sve[o.id].uplataRsd)) return javi("Iznos u dinarima upiši kao broj, npr. 26.900", true);
       if ([sve[o.id].kupi, sve[o.id].kupiRate].some(function (l) { return l && !/^https:\/\//.test(l); })) return javi("Link za kupovinu mora da počinje sa https://", true);
