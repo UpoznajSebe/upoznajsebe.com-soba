@@ -707,6 +707,16 @@
     "„Konačno sam osvestio neke stvari i sve što sam mislio je realno.“\n- Polaznik radionice",
     "„Njen pristup je odličan i vidi se da radi profesionalno i iskustveno.“\n- Polaznik radionice"
   ].join("\n\n");
+  // Novi utisci po ponudi (januar 2027). Stoje na vrhu i kad je stranica ponude ranije sačuvana u Uređivanju.
+  // Čim se ta stranica ponovo sačuva (utisciV), važi samo ono što piše u polju Utisci, pa mogu da se menjaju i brišu.
+  var UTISCI_NOVI = {
+    "mesecna-soba": "„Platforma je fenomenalna, intuitivna, lepa i laka. Inače nisam tip koji lako ulazi u relaksacije, ali ove mi baš prijaju. Slušam ih i kad šetam pse, i uspevaju da me umire.“\n- Korisnica Prostora",
+    koren: "„Koren anksioznosti je sjajan i puno mi znači. Desi se nekad da odlutam mislima, pa želim da ga slušam ponovo i ponovo, jer u telu osećam koliki je značaj svega toga. Nekad nisam spremna skroz da uđem u to.“\n- Korisnica Korena anksioznosti"
+  };
+  function utisciPonude(o) {
+    var t = poljePonude(o, "utisci", UTISCI_OSNOVNI), novi = UTISCI_NOVI[o.id], iz = (PODESAVANJA.ponuda || {})[o.id] || {};
+    return novi && !iz.utisciV ? novi + (t ? "\n\n" + t : "") : t;
+  }
   var PITANJA_OSNOVNA = {
     koren: [
       "Šta ako mi bude teško dok gledam?\nSvaki modul počinje kratkom pauzom za disanje i možeš da staneš kad god želiš. Program je edukativan i ne zamenjuje rad sa stručnjakom. Ako ti je sada veoma teško, potraži podršku uživo.",
@@ -1855,7 +1865,7 @@
       (o.zaKoga ? '<section><div class="nadnaslov">Za koga je</div><p class="tekst">' + esc(o.zaKoga) + "</p></section>" : "") +
       (o.opis ? '<section><div class="nadnaslov">Kako izgleda</div><p class="tekst">' + esc(o.opis) + "</p></section>" : "") +
       (dobijas.length ? '<section><div class="nadnaslov">Šta dobijaš</div><ul class="ponuda-dobijas">' + dobijas.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ul></section>" : "") +
-      htmlUtisaka(poljePonude(o, "utisci", UTISCI_OSNOVNI)) + htmlPitanja(poljePonude(o, "pitanja", osnovnaPitanja(o))) +
+      htmlUtisaka(utisciPonude(o)) + htmlPitanja(poljePonude(o, "pitanja", osnovnaPitanja(o))) +
       '</div><aside class="strana kolona"><section class="ponuda-kupi">' +
       '<span class="cena-velika">' + esc(o.cena || "") + "</span>" + (o.cenaRate ? '<span class="tiho">ili ' + esc(o.cenaRate) + "</span>" : "") +
       (o.cenaVan ? '<span class="tiho">Van Srbije: ' + esc(o.cenaVan) + "</span>" : "") +
@@ -2499,7 +2509,7 @@
       polje("po-opis", "Kako izgleda", o.opis, "dugo") +
       polje("po-dobijas", "Šta dobijaš (svaki red jedna stavka)", o.dobijas, "dugo") +
       poljeFajl("po-uvod", "Tvoj uvod: video ili audio o ovom proizvodu", poljePonude(o, "uvod", ""), "ponuda", "audio/*", "Nalepi YouTube (Unlisted) ili Vimeo link za video. Audio (mp3, m4a) otpremi ovde. Stoji na vrhu stranice pod naslovom Reč od Milice.") +
-      polje("po-utisci", "Utisci (svaki utisak odvojen praznim redom; poslednji red počinje crticom, npr. - Polaznica radionice)", poljePonude(o, "utisci", UTISCI_OSNOVNI), "dugo") +
+      polje("po-utisci", "Utisci (svaki utisak odvojen praznim redom; poslednji red počinje crticom, npr. - Polaznica radionice)", utisciPonude(o), "dugo") +
       polje("po-pitanja", "Česta pitanja (pitanje u prvom redu, odgovor ispod, pa prazan red)", poljePonude(o, "pitanja", osnovnaPitanja(o)), "dugo") +
       '<button class="dugme" id="po-sacuvaj">Sačuvaj stranicu</button></section>' +
       '<section class="ured-blok forma-ured"><div class="nadnaslov">Uplatnica: podaci za uplatu</div>' +
@@ -2549,7 +2559,7 @@
       var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {}));
       var ranije = sve[o.id] || {};
       sve[o.id] = { vrsta: ranije.vrsta, naziv: vr("po-naziv"), slika: vr("po-slika"), skrivena: document.getElementById("po-skrivena").checked, kupi: vr("po-kupi"), cena: vr("po-cena"), kupiRate: vr("po-kupirate"), cenaRate: vr("po-cenarate"), cenaDin: vr("po-cenadin"), rateDin: vr("po-ratedin"), uplataRsd: vr("po-uplatarsd"), uplataOpis: vr("po-uplataopis"), nacin: vr("po-nacin"), podnaslov: vr("po-podnaslov"), zaKoga: vr("po-zakoga"), opis: vr("po-opis"), dobijas: document.getElementById("po-dobijas").value.trim(),
-        uvod: vr("po-uvod"), utisci: document.getElementById("po-utisci").value.trim(), pitanja: document.getElementById("po-pitanja").value.trim() };
+        uvod: vr("po-uvod"), utisci: document.getElementById("po-utisci").value.trim(), utisciV: 1, pitanja: document.getElementById("po-pitanja").value.trim() };
       if (sve[o.id].uplataRsd && !iznosRsd(sve[o.id].uplataRsd)) return javi("Iznos u dinarima upiši kao broj, npr. 26.900", true);
       if ([sve[o.id].kupi, sve[o.id].kupiRate].some(function (l) { return l && !/^https:\/\//.test(l); })) return javi("Link za kupovinu mora da počinje sa https://", true);
       baza.sacuvajPodesavanje("ponuda", sve).then(function () { PODESAVANJA.ponuda = sve; javi("Stranica je sačuvana."); })
@@ -2670,8 +2680,8 @@
     var sve = JSON.parse(JSON.stringify(PODESAVANJA.ponuda || {})), obj = JSON.parse(JSON.stringify(PODESAVANJA.objavljeniUtisci || {})), sajt = (PODESAVANJA.utisciSajt || []).slice();
     var koraci = Promise.resolve();
     if (ponudaId) {
-      var o = ponudaZa(ponudaId) || { id: ponudaId }, staro = poljePonude(o, "utisci", UTISCI_OSNOVNI);
-      sve[ponudaId] = sve[ponudaId] || {}; sve[ponudaId].utisci = blok + (staro ? "\n\n" + staro : "");
+      var o = ponudaZa(ponudaId) || { id: ponudaId }, staro = utisciPonude(o);
+      sve[ponudaId] = sve[ponudaId] || {}; sve[ponudaId].utisci = blok + (staro ? "\n\n" + staro : ""); sve[ponudaId].utisciV = 1;
       koraci = koraci.then(function () { return baza.sacuvajPodesavanje("ponuda", sve); }).then(function () { PODESAVANJA.ponuda = sve; });
     }
     if (naSajtu) {
